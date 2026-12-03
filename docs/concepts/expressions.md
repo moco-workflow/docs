@@ -105,13 +105,29 @@ iteration results, and so on. The full table is in
 | `state_machine` | Info about the enclosing state machine; present only while one is running |
 | `debug_mode`, `enable_otel_trace` | Whether debug events and OTel tracing are on for this run |
 
-**`__user_info__`** holds `user_id`, `user_org`, `requester_user_id` and `auth_mode`.
+**`__user_info__`** holds `user_id`, `user_org`, `requester_user_id`, `auth_mode` and
+`account_type`.
 
 ```yaml
 - set:
     - user_id: '{{ __user_info__.get("user_id") }}'
     - workflow_id: '{{ __sys_info__["workflow_id"] }}'
 ```
+
+`account_type` is the caller's account type: `user`, `service`, `premium`, `admin` or `system`.
+The server looks it up when it authenticates the caller, so it cannot be forged, and it is
+`None` when unknown. Use it to gate work by account:
+
+```yaml
+- raise:
+    if: '{{ __user_info__.get("account_type") not in ["premium", "admin"] }}'
+    type: error
+    error_type: AbortError
+    message: 'This workflow requires a premium account'
+```
+
+A change to an account's type reaches new runs within the server's auth cache TTL. A scheduled
+run uses the type its creator had when the schedule was created or last updated.
 
 ## Variable modifiers
 

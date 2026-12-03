@@ -489,7 +489,7 @@ and start, but the session will no longer be pinned to one worker and any step a
 
 Conversely, an activity served by a *different* worker type can never run locally.
 [`claude_agent.query`](../reference/activities/claude-agent.md) is the only one today: it runs on
-the `agent` worker, so `execute_locally` has no effect on it.
+the `claude_agent` worker, so `execute_locally` has no effect on it.
 
 ## Fire-and-forget: `async_mode`
 

@@ -417,7 +417,7 @@ are blocked.
 | `_` | The current task's raw output, inside its `output` (and the error, inside `on_error.do`) |
 | `__context__` | A read-only mapping of every visible variable, merged innermost-first. `"x" in __context__` asks whether `x` is defined here |
 | `__sys_info__` | Information about the run: `workflow_id`, `trace_id` (shared by a workflow and all its children), `tier`, `debug_mode`, `is_continue_as_new`, and `state_machine` inside a state machine |
-| `__user_info__` | The user who started the run: `user_id`, `user_org`, `requester_user_id`, `auth_mode` |
+| `__user_info__` | The user who started the run: `user_id`, `user_org`, `requester_user_id`, `auth_mode`, `account_type` (`user`, `service`, `premium`, `admin`, `system`, or `None` if unknown) |
 | `event` | The current event, inside `wait_for.event.match_expression` and state machine callbacks and conditions |
 
 ```yaml

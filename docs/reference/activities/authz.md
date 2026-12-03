@@ -22,9 +22,9 @@ A **resource policy** names a resource and lists, for each action on it, the gra
 A grant is a pattern matched against *evidence* about the caller and the run.
 
 ```
-resource:  {resource_id: "sys.workflow", namespace: "system"}
+resource:  {resource_id: "activities", namespace: "system"}
 items:
-  - privilege: {privilege_id, resource_id, action: "execute", description}
+  - privilege: {privilege_id, resource_id, action: "execute_premium", description}
     grants:
       - content: ["user_email:jon@example.com", "group:user:moco_admins"]
         relation: OR
@@ -112,7 +112,7 @@ resource has no policy.
   activity:
     type: authz.get_resource_policy
     input:
-      resource_id: "sys.workflow"
+      resource_id: "activities"
   output:
     as: resource_policy
 ```
@@ -125,8 +125,8 @@ Evaluates whether the caller is granted an action on a resource, and returns a b
 with `raise_on_deny: true`.
 
 Evidence about the caller and the run is filled in automatically — `user_id`,
-`requester_user_id`, `is_impersonated`, `tier`, `debug_mode`, `wfspec_name` and
-`caller_wfspec_name` — on top of anything you add in `extra_evidence`.
+`requester_user_id`, `is_impersonated`, `auth_mode`, `account_type`, `tier`, `debug_mode`,
+`wfspec_name` and `caller_wfspec_name` — on top of anything you add in `extra_evidence`.
 
 **Input**
 
@@ -150,16 +150,16 @@ Gate the rest of the workflow on the check:
   activity:
     type: authz.get_resource_policy
     input:
-      resource_id: "sys.workflow"
+      resource_id: "activities"
   output:
     as: resource_policy
 
-- task_name: check-execute
+- task_name: check-premium
   activity:
     type: authz.check_privilege
     input:
       resource_policy: "{{ resource_policy }}"
-      check_action: execute
+      check_action: execute_premium
       raise_on_deny: true
 ```
 
@@ -189,43 +189,3 @@ Branching instead of failing:
       method: POST
       url: "{{ publish_url }}"
 ```
-
----
-
-## `authz.impersonate_user`
-
-Returns a user identity for another user. Use it for a workflow acting on someone's behalf — a
-scheduled job that must see what a particular user sees.
-
-**Input**
-
-| Field | Type | Required | Default | Description |
-| --- | --- | --- | --- | --- |
-| `run_as_user_id` | str | yes | — | The user to act as |
-
-**Output**
-
-A user identity:
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `user_id` | str | The impersonated user |
-| `requester_user_id` | str | The caller who asked for the impersonation |
-| `auth_mode` | str | Inherited from the caller's own credential type |
-
-**Example**
-
-```yaml
-- task_name: act-as-owner
-  activity:
-    type: authz.impersonate_user
-    input:
-      run_as_user_id: "{{ dataset_owner_id }}"
-  output:
-    as: run_as
-```
-
-:::caution Impersonating anyone but yourself is privileged
-It requires the `sys.workflow / impersonate_user` privilege. The impersonated identity **inherits
-the caller's `auth_mode`**, so the credential class of the original request still applies.
-:::

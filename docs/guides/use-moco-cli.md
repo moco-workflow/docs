@@ -109,6 +109,15 @@ Settings live in `~/.moco/config.json`. Each profile's `tokens.json` (OAuth toke
 `~/.moco/profiles/<name>/`. The downloaded wfspec schema (`~/.moco/schemas/`) is shared by all
 profiles.
 
+`tokens.json` and `credentials.json` are readable only by you (mode 0600). Their contents are
+also encrypted with a key tied to this machine and your OS account, and bound to the profile
+they were written for. So a copy that ends up in a backup, a dotfiles repo or another
+machine can't be read: there, the CLI ignores it and asks you to `moco login` again. Treat this
+as obfuscation, not a vault: any program running as you on the same machine can still decrypt
+the files. Set `MOCO_CREDENTIAL_STORE=plain` to store them as plain JSON (for example, in a
+container whose machine id changes on every start). Files written by older CLI versions are
+read as-is and encrypted the next time they are used.
+
 If you used the CLI before profiles existed, your configuration is moved into a profile named
 `default` the first time you run a command, and that profile stays active.
 

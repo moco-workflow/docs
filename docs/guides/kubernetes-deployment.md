@@ -61,7 +61,7 @@ damage does not show up until the first decrypt, deep inside an activity.
 | --- | --- |
 | `moco-server` | FastAPI REST API and MCP endpoint |
 | `moco-worker` | Temporal worker on the `default` task queue |
-| `moco-agent-worker` | Activity-only worker for `claude_agent.*` (off by default) |
+| `claude-agent-worker` | Activity-only worker for `claude_agent.*` (off by default) |
 | `moco-nginx` | Serves the UI/docs/apps bundles and proxies the API |
 | `moco-db-migrate` | Job that bootstraps and migrates the schema |
 
@@ -152,7 +152,7 @@ rollback.
   workers on spot or preemptible nodes is not.
 - **The agent worker must not be autoscaled.** `claude_agent.query` runs for up to 24 hours
   and restarts from scratch if its pod goes away. Give it its own on-demand node pool, and
-  confirm it is polling the `agent` queue before shipping a catalog that routes to it.
+  confirm it is polling the `claude_agent` queue before shipping a catalog that routes to it.
 - **UI configuration is baked in at build time.** The `VITE_*` settings — including the OAuth
   issuer and the `/ui` base path — are compiled into the JavaScript bundle. Changing them
   requires rebuilding the `moco-nginx` image, not a values edit.

@@ -12,10 +12,9 @@ No configuration. The command runs as the worker's own operating-system user, wi
 filesystem and network access.
 
 :::danger This is the broadest privilege in the catalog
-`shell.run` can do anything the worker process can do. Every call asserts the
-`internal.shell_activities / invoke` privilege, so a deployment can restrict who may use it — but
-**if that policy is not deployed the check passes**, leaving arbitrary command execution open to
-any workflow. See [Authz Activities](./authz.md).
+`shell.run` can do anything the worker process can do, so it is an **internal** activity: only
+users whose account type is `admin` may run it. Any other caller's task fails with
+`NotAuthorizedError`.
 
 For the same reason `shell.run` can never be bridged into
 [`claude_agent.query`](./claude-agent.md) as an agent tool, at any privilege level.

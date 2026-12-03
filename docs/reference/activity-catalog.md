@@ -92,6 +92,7 @@ Six activities run for as long as their source keeps producing, and deliver what
 | [`websocket.subscribe`](./activities/websocket.md#websocketsubscribe) | Each inbound frame |
 | [`mcp.call_tool`](./activities/mcp.md#mcpcall_tool) | Each progress notification |
 | [`claude_agent.query`](./activities/claude-agent.md#claude_agentquery) | Agent progress |
+| [`opencode_agent.query`](./activities/opencode-agent.md#opencode_agentquery) | Agent progress |
 
 They all share the same three fields — `relay_topic`, `relay_event_type` and `target_workflow_id` —
 and the workflow consumes what they publish with `wait_for`.
@@ -109,8 +110,9 @@ Its result is the point, so it blocks by design.
 ### Where activities run
 
 Every activity runs on the `base` worker (task queue `default`) except
-[`claude_agent.query`](./activities/claude-agent.md), which runs on the `agent` worker (task queue
-`agent`). Routing is automatic; nothing in the wfspec changes. An activity served by a
+[`claude_agent.query`](./activities/claude-agent.md), which runs on the `claude_agent` worker (task queue
+`claude_agent`), and [`opencode_agent.query`](./activities/opencode-agent.md), which runs on the
+`opencode_agent` worker (task queue `opencode_agent`). Routing is automatic; nothing in the wfspec changes. An activity served by a
 different worker type cannot run locally, so `execute_locally` has no effect on it.
 
 Conversely, the browser activities ([Playwright](./activities/playwright.md),
@@ -134,6 +136,9 @@ browser session to one worker — and must not be overridden.
 | [SQL](./activities/sql.md) | 2 | Parameterized queries and writes against PostgreSQL |
 | [Email](./activities/email.md) | 1 | Sending mail over SMTP |
 | [Google Drive](./activities/gdrive.md) | 6 | Reading and writing Drive files |
+| [Excel](./activities/excel.md) | 6 | Reading, creating, editing and converting spreadsheets |
+| [S3](./activities/s3.md) | 10 | Objects and buckets in AWS S3 or an S3-compatible store |
+| [GitHub](./activities/github.md) | 18 | Repositories, files, issues, pull requests, search and Actions on GitHub or GitHub Enterprise |
 | [Kubernetes](./activities/k8s.md) | 8 | Applying, inspecting and operating cluster resources |
 | [Kafka](./activities/kafka.md) | 2 | Publishing to and consuming from Kafka |
 | [RabbitMQ](./activities/rabbit.md) | 2 | Publishing to and subscribing to RabbitMQ |
@@ -142,12 +147,13 @@ browser session to one worker — and must not be overridden.
 | [MCP](./activities/mcp.md) | 2 | Listing and calling a remote MCP server's tools |
 | [OpenAI](./activities/openai.md) | 1 | Chat completions against any OpenAI-compatible endpoint |
 | [Claude Agent](./activities/claude-agent.md) | 1 | An autonomous agent loop with granted tools |
+| [OpenCode Agent](./activities/opencode-agent.md) | 1 | An autonomous opencode coding-agent loop, any model provider |
 | [LlamaIndex](./activities/llama-index.md) | 7 | Building and querying a vector index — RAG |
 | [Langfuse](./activities/langfuse.md) | 2 | Online and offline LLM evaluation |
 | [TypeSafe](./activities/typesafe.md) | 1 | Typed yes/no, choice and score decisions (TypeSafe System One or Laya) |
 | [Playwright](./activities/playwright.md) | 26 | Browser automation |
 | [Selenium](./activities/selenium.md) | 23 | Browser automation via WebDriver |
-| [Authorization](./activities/authz.md) | 4 | Evaluating authorization policy from a workflow |
+| [Authorization](./activities/authz.md) | 3 | Evaluating authorization policy from a workflow |
 | [Deployment & Admin](./activities/deploy.md) | 75 | The control plane: namespaces, packages, deployments, users, RBAC |
 
 ---
@@ -227,6 +233,55 @@ browser session to one worker — and must not be overridden.
 | [`gdrive.create_folder`](./activities/gdrive.md#gdrivecreate_folder) | Create a folder, optionally reusing an existing one |
 | [`gdrive.delete`](./activities/gdrive.md#gdrivedelete) | Trash or permanently delete a file |
 
+### Excel
+
+| Activity | Description |
+| --- | --- |
+| [`excel.inspect`](./activities/excel.md#excelinspect) | List sheets, tables, named ranges and drawings |
+| [`excel.read`](./activities/excel.md#excelread) | Read a sheet, range, table or named range, paged |
+| [`excel.find`](./activities/excel.md#excelfind) | Find cells by substring, value or regex |
+| [`excel.create`](./activities/excel.md#excelcreate) | Create an xlsx from records or rows |
+| [`excel.edit`](./activities/excel.md#exceledit) | Apply an ordered list of edits and save once |
+| [`excel.convert`](./activities/excel.md#excelconvert) | Convert between xlsx/xls/xlsb/ods, CSV and JSON |
+
+### S3
+
+| Activity | Description |
+| --- | --- |
+| [`s3.get_object`](./activities/s3.md#s3get_object) | Download an object, inline or to disk |
+| [`s3.put_object`](./activities/s3.md#s3put_object) | Upload an object from inline content or a file |
+| [`s3.list_objects`](./activities/s3.md#s3list_objects) | List a page of keys, folder-style with a delimiter |
+| [`s3.head_object`](./activities/s3.md#s3head_object) | Describe an object, or report that it does not exist |
+| [`s3.delete_object`](./activities/s3.md#s3delete_object) | Delete one object, or many in batches |
+| [`s3.copy_object`](./activities/s3.md#s3copy_object) | Copy an object server-side |
+| [`s3.presign_url`](./activities/s3.md#s3presign_url) | Sign a time-limited download or upload URL |
+| [`s3.list_buckets`](./activities/s3.md#s3list_buckets) | List buckets |
+| [`s3.create_bucket`](./activities/s3.md#s3create_bucket) | Create a bucket |
+| [`s3.delete_bucket`](./activities/s3.md#s3delete_bucket) | Delete an empty bucket |
+
+### GitHub
+
+| Activity | Description |
+| --- | --- |
+| [`github.get_repo`](./activities/github.md#githubget_repo) | Describe a repository |
+| [`github.get_file`](./activities/github.md#githubget_file) | Read a file, or list a directory |
+| [`github.put_file`](./activities/github.md#githubput_file) | Create or update a file in one commit |
+| [`github.create_branch`](./activities/github.md#githubcreate_branch) | Create a branch from a branch, tag or commit |
+| [`github.list_issues`](./activities/github.md#githublist_issues) | List a page of issues |
+| [`github.get_issue`](./activities/github.md#githubget_issue) | Read an issue, optionally with comments |
+| [`github.create_issue`](./activities/github.md#githubcreate_issue) | Open an issue |
+| [`github.update_issue`](./activities/github.md#githubupdate_issue) | Edit, close or reopen an issue or pull request |
+| [`github.add_comment`](./activities/github.md#githubadd_comment) | Comment on an issue or pull request |
+| [`github.list_pulls`](./activities/github.md#githublist_pulls) | List a page of pull requests |
+| [`github.get_pull`](./activities/github.md#githubget_pull) | Read a pull request, optionally with files and diff |
+| [`github.create_pull`](./activities/github.md#githubcreate_pull) | Open a pull request |
+| [`github.merge_pull`](./activities/github.md#githubmerge_pull) | Merge a pull request |
+| [`github.search`](./activities/github.md#githubsearch) | Search issues, code, repositories, commits or users |
+| [`github.dispatch_workflow`](./activities/github.md#githubdispatch_workflow) | Trigger a GitHub Actions workflow_dispatch |
+| [`github.get_workflow_runs`](./activities/github.md#githubget_workflow_runs) | Read one Actions run, or list runs |
+| [`github.rest`](./activities/github.md#githubrest) | Call any REST endpoint, with pagination |
+| [`github.graphql`](./activities/github.md#githubgraphql) | Run a GraphQL query or mutation |
+
 ### Kubernetes
 
 | Activity | Description |
@@ -259,6 +314,7 @@ browser session to one worker — and must not be overridden.
 | --- | --- |
 | [`openai.chat.completions`](./activities/openai.md#openaichatcompletions) | One chat completion, with tools and structured output |
 | [`claude_agent.query`](./activities/claude-agent.md#claude_agentquery) | An autonomous multi-turn agent loop |
+| [`opencode_agent.query`](./activities/opencode-agent.md#opencode_agentquery) | An autonomous opencode agent loop on any model provider |
 | [`llama_index.index_web`](./activities/llama-index.md#llama_indexindex_web) | Index a list of URLs |
 | [`llama_index.index_site`](./activities/llama-index.md#llama_indexindex_site) | Index a site from one seed — sitemap, feed or crawl |
 | [`llama_index.index_github`](./activities/llama-index.md#llama_indexindex_github) | Index a GitHub repository |
@@ -266,6 +322,9 @@ browser session to one worker — and must not be overridden.
 | [`llama_index.index_files`](./activities/llama-index.md#llama_indexindex_files) | Index files on the worker's disk |
 | [`llama_index.index_docs`](./activities/llama-index.md#llama_indexindex_docs) | **Deprecated** — use `llama_index.index_web` |
 | [`llama_index.query`](./activities/llama-index.md#llama_indexquery) | Semantic search, retrieving chunks or synthesizing an answer |
+| [`llama_index.index_texts`](./activities/llama-index.md#llama_indexindex_texts) | Upsert raw texts under your own ids |
+| [`llama_index.delete_docs`](./activities/llama-index.md#llama_indexdelete_docs) | Delete documents' chunks by id |
+| [`llama_index.embed`](./activities/llama-index.md#llama_indexembed) | Return embedding vectors for texts; stores nothing |
 | [`llama_index.drop_table`](./activities/llama-index.md#llama_indexdrop_table) | Drop an index's table and all its chunks |
 | [`langfuse.run_experiment`](./activities/langfuse.md#langfuserun_experiment) | Offline evaluation over a Langfuse dataset |
 | [`langfuse.create_score`](./activities/langfuse.md#langfusecreate_score) | Attach scores to the running workflow's trace |
@@ -337,7 +396,6 @@ browser session to one worker — and must not be overridden.
 | [`authz.list_resources`](./activities/authz.md#authzlist_resources) | List resources that have policies |
 | [`authz.get_resource_policy`](./activities/authz.md#authzget_resource_policy) | Fetch a resource's policy |
 | [`authz.check_privilege`](./activities/authz.md#authzcheck_privilege) | Evaluate whether the caller may perform an action |
-| [`authz.impersonate_user`](./activities/authz.md#authzimpersonate_user) | Obtain an identity for another user |
 
 ### Deployment and administration
 

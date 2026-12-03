@@ -355,7 +355,8 @@ Set `exclude_files: true` when you only need the version and metadata. The resul
 | --- | --- | --- | --- |
 | `builtin.deploy.user.set` | Create or update a user account (upsert; only non-null fields are written) | `user_id` | `display_name`, `email`, `user_org`, `user_metadata`, `record_login` |
 | `builtin.deploy.user.get` | Fetch a user | `user_id` | — |
-| `builtin.deploy.user.list` | List users | — | `status`, `limit`, `offset` |
+| `builtin.deploy.user.list` | List users, ordered by `user_id`. `search` is a case-insensitive substring of `user_id`, `display_name` or `email` | — | `status`, `account_type`, `search`, `limit` (1-1000, default 100), `offset` |
+| `builtin.deploy.user.set_account_type` | Change an account's type: `user`, `service`, `premium` or `admin`. It reaches every run as `__user_info__.account_type` | `user_id`, `account_type` | — |
 | `builtin.deploy.user.disable` | Disable an account and revoke its API keys (idempotent) | `user_id` | — |
 | `builtin.deploy.user.delete` | Delete an account and its API keys | `user_id` | — |
 
@@ -378,8 +379,17 @@ Set `exclude_files: true` when you only need the version and metadata. The resul
 `user.disable` revokes the account's API keys, but an already-issued JWT keeps authenticating until
 it expires.
 
-`user.delete` refuses system accounts, and does **not** remove the user's group memberships or role
-grants — clean those up separately if you are removing someone properly.
+`user.disable` and `user.delete` refuse `system` and `admin` accounts; demote an admin with
+`user.set_account_type` first. `user.delete` does **not** remove the user's group memberships or
+role grants, so clean those up separately if you are removing someone properly.
+:::
+
+:::caution `user.set_account_type` performs no authorization
+Like every `builtin.deploy.*` activity, it trusts its caller. Call it through `sys.user` (operator
+`set_account_type`), which requires the `moco:manage_users` privilege. The global admin role
+already holds it. `system` accounts cannot be retyped, nothing can be made `system`, and a caller
+cannot retype their own account. `sys.user` operator `list` (same privilege) is the gated way to
+call `user.list`.
 :::
 
 ---

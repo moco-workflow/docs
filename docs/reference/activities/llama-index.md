@@ -4,12 +4,23 @@ sidebar_label: LlamaIndex (RAG)
 
 # LlamaIndex Activities
 
-Eight activities build, query and drop a vector index over your own documents, so an LLM can answer from
+Eleven activities build, query and drop a vector index over your own documents, so an LLM can answer from
 them instead of from its training data — retrieval-augmented generation.
 
 Documents are chunked and embedded into a [pgvector](https://github.com/pgvector/pgvector) table by
 one of the `llama_index.index_*` activities, and `llama_index.query` finds the chunks closest to a
 question. `llama_index.drop_table` deletes an index once it is no longer needed.
+
+For text your workflow already holds — notes, memory items, an LLM's output — there is no file or URL to
+point a loader at. [`llama_index.index_texts`](#llama_indexindex_texts) upserts raw texts under ids you
+choose, and [`llama_index.delete_docs`](#llama_indexdelete_docs) removes them by id.
+[`llama_index.embed`](#llama_indexembed) returns the vectors themselves and stores nothing.
+
+:::info Premium activities
+Every `llama_index.*` activity except [`llama_index.query`](#llama_indexquery) is a **premium**
+activity: it runs only for users whose account type is `premium` or `admin`. For anyone else the
+task fails with `NotAuthorizedError`. `llama_index.query` is open to every user.
+:::
 
 There is one indexing activity per document source:
 
@@ -121,11 +132,14 @@ Every `index_*` activity except the deprecated `index_docs` returns:
 | --- | --- | --- |
 | `index_web`, `index_files`, `index_docs` | 600 s | 1 |
 | `index_site`, `index_github`, `index_gdrive` | 1800 s | 1 |
-| `query`, `drop_table` | 120 s | 3 |
+| `index_texts` | 120 s | 1 |
+| `query`, `drop_table`, `delete_docs`, `embed` | 120 s | 3 |
 
 :::note Indexing is never retried
 Every `index_*` activity writes rows and ships `max_attempts: 1` — a retry would duplicate chunks
-rather than repair anything. Use `overwrite: true` to make re-runs idempotent.
+rather than repair anything. Use `overwrite: true` to make re-runs idempotent. `index_texts` is
+idempotent by default (`replace: true` turns each call into an upsert), so you can raise its
+`max_attempts`. With `replace: false` you can't.
 :::
 
 :::caution `overwrite: true` empties the whole table
@@ -447,6 +461,213 @@ behaviour exactly. To migrate: rename the activity, rename `document_urls` to `u
   output:
     as: index_result         # -> indexed_urls, failed_urls, ...
 ```
+
+---
+
+## `llama_index.index_texts`
+
+Indexes raw texts under ids you choose: each text is chunked and embedded like a loaded document, and
+every chunk records its id as `doc_id` in its metadata. With `replace: true` (the default) the
+chunks already stored under an id are deleted first, so indexing an id again updates it in place.
+
+It is meant for small, frequent upserts — memory items, notes, a summary a previous step wrote —
+at most 500 texts a call. For bulk content, use a loader above. It does not take the
+[shared indexing input](#shared-indexing-input): there is no `overwrite`, `metadata` is per text,
+and it reports no progress.
+
+**Input**
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `texts` | list[TextDocument] | yes | — | 1–500 texts; ids must be unique within the call |
+| `vectordb_info` | [VectorDbInfo](#vectordbinfo) | yes | — | Where the index lives |
+| `embed_model_info` | [EmbedModelInfo](#embedmodelinfo) | yes | — | How chunks are embedded; queries must use the same |
+| `chunk_size` | int | no | `1024` | Maximum tokens per chunk |
+| `chunk_overlap` | int | no | `200` | Tokens shared by neighbouring chunks |
+| `replace` | bool | no | `true` | Delete each id's existing chunks first. `false` appends, duplicating an id indexed before |
+
+#### TextDocument
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `id` | str | yes | — | Document id, 1–512 characters. Key for replace and `delete_docs` |
+| `text` | str | yes | — | The text to chunk and embed |
+| `metadata` | dict | no | `{}` | Attached to every chunk of this text, next to `doc_id`; what `query` filters match |
+
+**Output**
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `table_name` | str | Table written to |
+| `ids` | list[str] | Document ids written, in input order |
+| `node_count` | int | Chunks written |
+
+**Example**
+
+Upsert two notes, then search only the notes of one user:
+
+```yaml
+- task_name: remember
+  activity:
+    type: llama_index.index_texts
+    input:
+      texts:
+        - id: "note:{{ user_id }}:runtime"
+          text: "Prefers the in-memory runtime for local tests."
+          metadata: {user_id: "{{ user_id }}", kind: preference}
+        - id: "note:{{ user_id }}:region"
+          text: "Deploys to eu-west-1."
+          metadata: {user_id: "{{ user_id }}", kind: fact}
+      vectordb_info: "{{ vectordb_info }}"
+      embed_model_info: "{{ embed_model_info }}"
+  output:
+    as: remembered          # -> table_name, ids, node_count
+
+- task_name: recall
+  activity:
+    type: llama_index.query
+    input:
+      query: "{{ question }}"
+      vectordb_info: "{{ vectordb_info }}"
+      embed_model_info: "{{ embed_model_info }}"
+      filters: {user_id: "{{ user_id }}"}
+      top_k: 3
+  output:
+    as: recalled            # each node's metadata carries doc_id
+```
+
+:::caution Sharing a table with a loader
+`index_texts` can write to the same table as the `index_*` loaders, and `query` searches both. A
+loader run with `overwrite: true` empties the whole table, though, and that includes your texts.
+Keep texts in their own `table_name` unless you mean that to happen.
+:::
+
+---
+
+## `llama_index.delete_docs`
+
+Deletes the chunks stored under the given document ids. Pass the ids you gave
+[`index_texts`](#llama_indexindex_texts) or a loader's stable document ids. An id with no chunks is
+not an error, so the activity is safe to retry.
+
+**Input**
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `ids` | list[str] | yes | — | 1–500 document ids to delete |
+| `vectordb_info` | [VectorDbInfo](#vectordbinfo) | yes | — | Index to delete from |
+| `embed_model_info` | [EmbedModelInfo](#embedmodelinfo) | yes | — | The index's model; only `embed_dim` is read, to open the table |
+
+**Output**
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `table_name` | str | Table deleted from |
+| `ids` | list[str] | The ids processed, whether or not they had chunks |
+
+**Example**
+
+```yaml
+- task_name: forget
+  activity:
+    type: llama_index.delete_docs
+    input:
+      ids: ["note:{{ user_id }}:region"]
+      vectordb_info: "{{ vectordb_info }}"
+      embed_model_info: "{{ embed_model_info }}"
+```
+
+---
+
+## `llama_index.embed`
+
+Embeds texts and returns the vectors to the workflow, one per text in input order. Nothing is stored
+and no database is involved. Use it to compare texts with each other (deduplication, routing,
+clustering), to cache vectors, or to store them in a table of your own.
+
+Each text becomes one vector: texts are not chunked, so keep each within the model's input limit.
+The activity checks that every vector has `embed_model_info.embed_dim` entries, and fails if one
+doesn't. That catches an endpoint that ignores the requested dimensions.
+
+**Input**
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `texts` | list[str] | yes | — | 1–500 non-empty texts |
+| `embed_model_info` | [EmbedModelInfo](#embedmodelinfo) | yes | — | The embedding model. Use an index's own values to get comparable vectors |
+| `normalize` | bool | no | `false` | Scale each vector to unit length, so a dot product is the cosine similarity |
+
+**Output**
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `model_name` | str | The model that produced the vectors, after env defaults are applied |
+| `embed_dim` | int | Length of every vector |
+| `embeddings` | list[list[float]] | One vector per text, in input order |
+
+**Example**
+
+Score how close two texts are:
+
+```yaml
+- task_name: embed-pair
+  activity:
+    type: llama_index.embed
+    input:
+      texts: ["{{ question }}", "{{ candidate_answer }}"]
+      embed_model_info: "{{ embed_model_info }}"
+      normalize: true
+  output:
+    set:
+      - similarity: '{{ float(np.dot(_["embeddings"][0], _["embeddings"][1])) }}'
+```
+
+:::note Comparable with an index, not identical to it
+Vectors from `embed` are in the same space as an index built with the same `embed_model_info`. A
+stored chunk was embedded with its metadata (`doc_id`, `source_url`, ...) prepended, though, so its
+vector is close to the embedding of the bare text but not equal to it. To search an index, use
+`llama_index.query`. Use `embed` when you need the numbers themselves.
+:::
+
+### Storing vectors yourself
+
+If you need the vectors in Postgres alongside your own columns, write them with
+[`sql.execute`](./sql.md) into **a table of your own** with a `vector(<embed_dim>)` column. The SQL
+activities have no pgvector type, so pass the vector as text and cast it in SQL:
+
+```yaml
+- task_name: store-vector
+  activity:
+    type: sql.execute
+    input:
+      connection_string_secret_key: MOCO_PGVECTOR_CONN
+      statement: >
+        INSERT INTO faq_vectors (id, body, embedding)
+        VALUES (:id, :body, CAST(CAST(:emb AS text) AS vector))
+        ON CONFLICT (id) DO UPDATE
+          SET body = EXCLUDED.body, embedding = EXCLUDED.embedding
+      parameters:
+        id: "{{ faq_id }}"
+        body: "{{ faq_text }}"
+        emb: '{{ str(embedded["embeddings"][0]) }}'
+
+- task_name: nearest
+  activity:
+    type: sql.query
+    input:
+      connection_string_secret_key: MOCO_PGVECTOR_CONN
+      query: >
+        SELECT id, body, 1 - (embedding <=> CAST(CAST(:q AS text) AS vector)) AS score
+        FROM faq_vectors ORDER BY embedding <=> CAST(CAST(:q AS text) AS vector) LIMIT 5
+      parameters:
+        q: '{{ str(query_vec["embeddings"][0]) }}'
+```
+
+:::caution Not into a `llama_index` table
+Don't insert rows into a `data_<table_name>` table yourself: `llama_index.query` expects node data
+in its metadata column that a hand-written row won't have. To make text searchable by `query`, use
+[`index_texts`](#llama_indexindex_texts).
+:::
 
 ---
 

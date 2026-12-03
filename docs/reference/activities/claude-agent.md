@@ -31,7 +31,7 @@ workflow omits it:
 | `MOCO_CLAUDE_AGENT_PLUGIN_ROOT` | `:`-separated search path of directories holding installed plugins |
 
 :::note This activity runs on the agent worker
-`claude_agent.query` is the only activity served by the `agent` worker type (task queue `agent`)
+`claude_agent.query` is the only activity served by the `claude_agent` worker type (task queue `claude_agent`)
 rather than the base worker — the Claude Agent SDK bundles a large native CLI that does not belong
 in the base image. Workflows still run on the base worker and route the activity across
 automatically; nothing in the wfspec changes. Because it is remote-queued, `execute_locally`
