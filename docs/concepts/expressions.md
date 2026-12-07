@@ -103,7 +103,7 @@ iteration results, and so on. The full table is in
 | `wfspec_callstack` | The chain of workflows that led here |
 | `is_continue_as_new` | `True` when this execution was restarted by a [checkpoint](../reference/statements.md). Always a bool, so it is safe to use directly as a condition |
 | `state_machine` | Info about the enclosing state machine; present only while one is running |
-| `debug_mode`, `enable_otel_trace` | Whether debug events and OTel tracing are on for this run |
+| `debug_mode`, `enable_otel_trace` | Whether debug mode (mocks, children by content) and OTel tracing are on for this run |
 
 **`__user_info__`** holds `user_id`, `user_org`, `requester_user_id`, `auth_mode` and
 `account_type`.
@@ -136,33 +136,33 @@ The name you write to (in `context`, `set`, `output.set`, `output.as`, and the `
 and how it is evaluated:
 
 ```
-[_]name[@][#modifier...][#]
+[_]name[@][|modifier...][#[topic]]
 ```
 
 | Marker | Meaning |
 |---|---|
 | `_name` | Task-local: visible to the rest of this task's `set` / `output`, then discarded |
 | `name@` | Container scope: the nearest enclosing `tasks` container or loop iteration |
-| `name#python` | Evaluate as a Python expression (the default) |
-| `name#literal` | Do not evaluate: keep the text, braces included |
-| `name#jinja` | Render as a sandboxed Jinja2 template |
-| `name#python_glom` | Evaluate as a glom spec over `__context__` |
-| `name#` (trailing) | Log the stored value as a debug event, streamed to the CLI |
+| `name\|python` | Evaluate as a Python expression (the default) |
+| `name\|literal` | Do not evaluate: keep the text, braces included |
+| `name\|jinja` | Render as a sandboxed Jinja2 template |
+| `name#` (last) | Stream the stored value as a `debug_data` event (always on), shown by the CLI |
+| `name#topic` (last) | Stream it as an event of type `topic`; `#{{ expr }}` picks the topic at run time |
 
 The markers are stripped before the value is stored: `total#` stores `total`. A name cannot both
 start with `_` and end with `@`, and an unknown modifier is rejected by validation. Scope markers
 only have an effect in `set`, `output.set` and `output.as`.
 
-### `#literal`
+### `|literal`
 
 Keep `{{ }}` as text, for a template meant to be rendered later or by another system:
 
 ```yaml
 - set:
-    - template#literal: 'Hello {{ user_name }}!'
+    - template|literal: 'Hello {{ user_name }}!'
 ```
 
-### `#jinja`
+### `|jinja`
 
 Render with Jinja2, which has statements (`if`, `for`) and filters that a single Python expression
 cannot express. Every visible variable is in the template's context. Enabled by default; an
@@ -170,7 +170,7 @@ operator can turn it off by setting `MOCO_ENABLE_JINJA=false` on the server and 
 
 ```yaml
 - set:
-    - message#jinja: |
+    - message|jinja: |
         Dear {{ customer.name }},
         Your order #{{ order.id }} has been {{ order.status }}.
         {% if order.status == 'shipped' %}
@@ -178,41 +178,45 @@ operator can turn it off by setting `MOCO_ENABLE_JINJA=false` on the server and 
         {% endif %}
 ```
 
-### `#python_glom`
-
-The value is a Python expression for a [glom](https://glom.readthedocs.io) spec, applied to
-`__context__`. A path must therefore be a **quoted string**. Disabled by default: the server and
-workers need `MOCO_ENABLE_GLOM=true`, which also makes the `glom` module available inside `{{ }}`:
-
-```yaml
-- set:
-    - first_dept#python_glom: '"people.0.dept"'          # people[0]["dept"]
-    - names#python_glom: '("users", ["name"])'           # [u["name"] for u in users]
-```
-
 ### Multi-stage evaluation
 
-Modifiers are applied left to right, each to the previous result, so `#python#python` evaluates
+Modifiers are applied left to right, each to the previous result, so `|python|python` evaluates
 twice. Use it when a variable holds an expression:
 
 ```yaml
 - set:
-    - template#literal: '{{ total }}'
+    - template|literal: '{{ total }}'
     - total: 42
-    - resolved#python#python: '{{ template }}'   # pass 1: '{{ total }}'   pass 2: 42
+    - resolved|python|python: '{{ template }}'   # pass 1: '{{ total }}'   pass 2: 42
 ```
 
-### Debug logging with a trailing `#`
+### Streaming values with `#`
 
-A trailing `#` emits the stored value as a debug event, which `moco run` prints as the workflow
-runs. It is the main debugging tool, and it combines with the other markers:
+A trailing `#` emits the stored value as a `debug_data` event, which `moco run` prints as the
+workflow runs. Streaming is always on (it does not need `debug_mode`), so it is also how a
+workflow reports progress to a client that follows `GET /api/workflow/events/{trace_id}` (see
+[Stream Workflow Outputs](./stream-workflow-outputs.md)). Do not mark a secret with `#`. It combines with the other markers:
 
 ```yaml
 - set:
     - users#: '{{ load_users }}'                         # log the value
     - greeting@#: 'Hello {{ user["name"] }}'             # container scope, logged
-    - greeting_html@#jinja#: '<h1>{{ user.name }}</h1>'  # scope, Jinja2, logged
+    - greeting_html@|jinja#: '<h1>{{ user.name }}</h1>'  # scope, Jinja2, logged
 ```
+
+The text after `#` is the topic, which becomes the event's `event_type` (a bare `#` is
+`#debug_data`). Clients that follow the run's events tell streams apart by it:
+
+```yaml
+- set:
+    - _step#progress: 'indexing {{ len(docs) }} documents'   # event_type: progress
+    - _trace#debug: '{{ request }}'                          # event_type: debug
+    - reply#{{ session_id }}: '{{ answer }}'                 # event_type: the session id
+```
+
+A topic cannot be `workflow_progress`, the event type the engine streams the run's own
+progress as (workflow and step start/end/error, activity progress).
+`x#python` is the old modifier syntax: it is rejected with a hint to write `x|python`.
 
 ### Assigning into a structure
 
@@ -292,7 +296,6 @@ Pre-imported modules:
 | `np` | NumPy |
 | `pd` | pandas |
 | `pa` | PyArrow |
-| `glom` | glom: call `glom.glom(...)` |
 | `json`, `re`, `base64` | the standard modules |
 | `yaml` | PyYAML: only `safe_load`, `safe_dump` and `dump` |
 | `dt` | the `datetime` module |
@@ -300,7 +303,7 @@ Pre-imported modules:
 | `bs4` | BeautifulSoup: `bs4.BeautifulSoup(...)` |
 
 Each is exposed through a read-only proxy, so **submodules are not reachable**: `pd.io`, `pd.api`,
-`np.random`, `np.ctypeslib`, `glom.core` and `pa.fs` all raise. Functions that read or write the
+`np.random`, `np.ctypeslib` and `pa.fs` all raise. Functions that read or write the
 filesystem are either restricted to in-memory buffers (`pd.read_csv(StringIO(...))` is fine,
 `pd.read_csv('/path')` is not) or removed (`pd.read_pickle`, `np.load`).
 
@@ -310,7 +313,6 @@ filesystem are either restricted to in-memory buffers (`pd.read_csv(StringIO(...
     - due: '{{ (now() + dt.timedelta(days=30)).date().isoformat() }}'
     - next_month: '{{ now() + rd.relativedelta(months=1) }}'
     - payload: '{{ json.dumps({"id": order_id}) }}'
-    - value: '{{ glom.glom(data, "path.to.nested.value") }}'
 ```
 
 ## Common patterns

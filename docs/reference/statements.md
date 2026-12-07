@@ -474,8 +474,9 @@ main:
       priority: high
 ```
 
-See [Events](../concepts/events.md) for how events flow between workflows, activities and
-clients.
+See [Events in Workflows](../concepts/events.md) for how events flow between workflows and
+activities, and [Stream Workflow Outputs](../concepts/stream-workflow-outputs.md) for pushing
+output to clients.
 
 ---
 
@@ -1275,6 +1276,6 @@ For a guard on a single task, `skip_if` is shorter than a one-branch `branches`.
   and error handling
 - [Activity Catalog](./activity-catalog.md): every activity an `activity` task can call
 - [Child Workflows](../concepts/child-workflows.md): composing workflows
-- [Events](../concepts/events.md): `emit_event`, `wait_for` and event-driven patterns
+- [Events in Workflows](../concepts/events.md): `emit_event`, `wait_for` and event-driven patterns
 - [State Machines](../concepts/state-machines.md): event-driven workflows in depth
 - [Rules Engine](../concepts/rules-engine.md): declarative rule evaluation

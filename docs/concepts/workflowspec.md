@@ -219,7 +219,7 @@ on_error:                          # optional: handle a failure
 
 | Shared key | Purpose |
 |---|---|
-| `task_name` | Names the task in logs, traces and debug events, and lets a [test](../guides/testing.md) mock it. Unique per document |
+| `task_name` | Names the task in logs, traces and stream events, and lets a [test](../guides/testing.md) mock it. Unique per document |
 | `skip_if` | Skip the task when the condition is true. Its result is then `null` and its `output` does not run |
 | `props` | Open map. On a `tasks` container, `execute_mode` and `join_type` choose sequential or parallel execution |
 | `output` | `set` / `data` / `as`: what the task publishes (see [Data flow](#data-flow)) |

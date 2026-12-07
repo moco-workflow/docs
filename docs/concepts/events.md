@@ -1,13 +1,47 @@
 ---
-sidebar_label: Events
+sidebar_label: Events in Workflows
 sidebar_position: 4
 ---
 
-# Events
+# Events in Workflows
 
 Moco supports event-driven workflows through two complementary tasks: `emit_event` (send) and `wait_for` (receive), plus `request`, which sends and waits for the reply in one task. Events enable coordination between concurrent workflows, signal state machine transitions, and implement multi-agent patterns.
 
 For full workflowspec context, see the [Workflowspec Reference](../reference/workflowspec-reference.md).
+
+:::tip Events are not streaming
+The events on this page coordinate execution inside a workflow and between workflows. To push
+progress or partial results out to the client watching a run, see
+[Stream Workflow Outputs](./stream-workflow-outputs.md).
+:::
+
+---
+
+## How events are delivered
+
+Events are part of the DSL: `emit_event`, `wait_for`, `request`, state machine triggers and
+[async activity completions](#async-activity-results) all go through one **event bus**. An event
+is addressed to a workflow by its `workflow_id` and carries a `topic`. The workflow that receives
+it matches it against its waiters on that topic. Your wfspec is the same in both runtimes; what
+changes is the bus underneath:
+
+| | Temporal runtime | In-memory runtime |
+|---|---|---|
+| Bus | Built on **Temporal signals**: a topic is a signal name, sent to the target `workflow_id` | An **in-process bus**, handed over in memory within one Python process |
+| Durability | Durable. Each delivered event is recorded in the receiver's workflow history, so it survives worker restarts and replay | Not durable. Events exist only in memory and are lost when the process exits |
+| Who can send | Any workflow, any activity, and outside clients that know the target `workflow_id` | Only workflows running in the same process |
+| Cost | Each event adds an entry to the receiver's history, so keep payloads small and do not let unmatched events pile up | Negligible |
+
+An event a workflow sends to itself skips the transport and is delivered directly in both
+runtimes.
+
+:::warning Events do not cross runtimes
+Sender and receiver must run in the same runtime. A workflow running in memory cannot send an
+event to a Temporal workflow or receive one from it, and the reverse is also true: neither can see
+the other's bus. Patterns that need a long-lived addressable target, such as
+[entity workflows](#starting-an-entity-workflow-signal-with-start), need the Temporal runtime.
+See [Runtimes](./dual-runtime.md).
+:::
 
 ---
 
@@ -534,6 +568,7 @@ literal topic, a reply sent before the parent's first `wait_for` begins is kept 
 
 ## Next Steps
 
+- [Stream Workflow Outputs](./stream-workflow-outputs.md) — pushing progress and partial results to clients
 - [State Machines](./state-machines.md) — event-driven FSM patterns
 - [Composing Workflows](./child-workflows.md) — `async` children and how they report back
 - [Tasks Reference](../reference/statements.md) — full `emit_event`, `wait_for` and `request` parameter reference

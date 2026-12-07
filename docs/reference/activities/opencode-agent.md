@@ -77,8 +77,8 @@ To bound a run, set `timeout_sec` in the activity's `input`, not
 | `relay_granularity` | enum | no | `"result"` | `none`, `result`, `turn` or `message` |
 | `relay_thinking` | bool | no | `false` | Include reasoning text in relayed events |
 | `target_workflow_id` | str | no | current workflow | Workflow relayed events are delivered to |
-| `debug_thinking` | bool | no | `false` | Include reasoning text in the debug stream |
-| `debug_tool_input` | bool | no | `false` | Include tool argument *values* in the debug stream |
+| `debug_thinking` | bool | no | `false` | Include reasoning text in the event stream |
+| `debug_tool_input` | bool | no | `false` | Include tool argument *values* in the event stream |
 | `include_transcript` | bool | no | `false` | Return a compact transcript (text, tool calls, steps) |
 | `max_result_chars` | int | no | `null` | Truncate the returned result text |
 | `max_transcript_chars` | int | no | `null` | Truncate the returned transcript |

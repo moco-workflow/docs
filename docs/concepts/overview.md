@@ -96,7 +96,6 @@ A value that is exactly one `{{ }}` keeps its type; text mixed with `{{ }}` beco
 
 ### Evaluation modifiers
 - **python**: Standard Python evaluation (default)
-- **python_glom**: Path-based data extraction
 - **literal**: No evaluation, treat as string
 - **jinja**: Jinja2 template rendering
 
@@ -157,8 +156,7 @@ Control how variables are evaluated and stored:
     - value#: '{{ temp }}'
 
     # Force an evaluation type
-    - template#literal: '{{ not_evaluated }}'
-    - first_dept#python_glom: '"people.0.dept"'
+    - template|literal: '{{ not_evaluated }}'
 ```
 
 ## Runtimes and Execute Modes
@@ -267,7 +265,7 @@ State machines provide:
 
 - [State Machines](./state-machines.md) — event-driven and human-in-the-loop workflows
 - [Rules Engine](./rules-engine.md) — declarative rules over a working memory of facts
-- [Events](./events.md) — `emit_event`, `wait_for`, and workflow-to-workflow messaging
+- [Events in Workflows](./events.md) — `emit_event`, `wait_for`, and workflow-to-workflow messaging
 - [Composing Workflows](./child-workflows.md) — functions, child workflows, and child modes
 
 **Running and shipping it**
@@ -278,6 +276,10 @@ State machines provide:
 - [Running Workflows Through the API](../guides/run-moco-workflow-through-api.md) — REST and MCP
 - [Testing Workflows](../guides/testing.md) — `*.test.yaml` suites
 - [Releasing and Sharing](./release-and-sharing.md) — packages, stages, targets, access control
+
+**Adding a brain**
+
+- [Moco Agent](./moco-agent.md) — an agent harness built from workflows, and how it makes the platform self-evolving
 
 **Looking something up**
 

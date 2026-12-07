@@ -163,7 +163,7 @@ contains without fetching their YAML:
 ```
 
 **Example** — publish version 1.2.0 of `daily-summary` with its files in one call. The wfspec
-being published is held with the `#literal` modifier so that its own `{{ }}` expressions are
+being published is held with the `|literal` modifier so that its own `{{ }}` expressions are
 stored as written rather than evaluated by the publishing workflow:
 
 ```yaml
@@ -172,7 +172,7 @@ header:
   workflow_name: publish-daily-summary
 
 context:
-  entry_wfspec#literal: |
+  entry_wfspec|literal: |
     header:
       schema_version: 2.0.0
       workflow_name: daily-summary
@@ -187,7 +187,7 @@ context:
           day: '{{ day }}'
       output:
         as: summary
-  helper_wfspec#literal: |
+  helper_wfspec|literal: |
     header:
       schema_version: 2.0.0
       workflow_name: fetch-numbers

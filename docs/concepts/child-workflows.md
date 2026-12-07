@@ -281,7 +281,7 @@ the text can come from an expression, a workflow can choose or build a child at 
 
 ```yaml
 context:
-  cache_resolver#literal: |
+  cache_resolver|literal: |
     header:
       schema_version: 2.0.0
       workflow_name: fx-cache
@@ -298,7 +298,7 @@ main:
     as: fx
 ```
 
-`#literal` keeps the stored text's `{{ }}` unevaluated until the child runs. Use a literal block
+`|literal` keeps the stored text's `{{ }}` unevaluated until the child runs. Use a literal block
 (`|`), not a folded one (`>`), so the lines of the child stay apart. This is the basis for
 generated and agent-authored workflows: a dynamically generated child is just a string your
 workflow computed.
@@ -359,7 +359,7 @@ A `workflow` task can carry `options`, applying to that child only:
 |--------|---------|
 | `retry_policy` | Timeout and retry configuration for the child (Temporal only) |
 | `execute_mode` | `workflow`, `standalone-activity` or `in-memory` — see [How Workflows Run](./how-to-run-workflow.md) |
-| `debug_mode`, `debug_info` | Emit debug events from the child |
+| `debug_mode`, `debug_info` | Run the child in debug mode (mocks from `debug_info`, children by content) |
 | `enable_otel_trace` | Emit OpenTelemetry spans |
 | `entity_workflow_args` | Entity-workflow configuration |
 

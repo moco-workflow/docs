@@ -214,13 +214,17 @@ error, so an agent can read and reason about them.
 ### Streaming progress
 
 `execute_workflow` is the one tool that streams. While the workflow runs, it reports MCP **progress
-notifications**, each carrying a serialized debug event: task boundaries, activity dispatches,
+notifications**, each carrying a serialized stream event: task boundaries, activity dispatches,
 and the value of any variable marked with the `#` modifier. This is what produces the live output
 you see from `moco run`, and it lets an agent narrate a long workflow instead of blocking silently.
 
-Streaming requires the server to have a debug event bus configured (`MOCO_RMQ_CONNECTION_URL`). When
+Streaming requires the server to have a stream event bus configured (`MOCO_RMQ_CONNECTION_URL`). When
 it is absent the tool still works — it simply returns the final result with no intermediate
 notifications.
+
+REST clients get the same events as Server-Sent Events from `GET /api/workflow/events/{trace_id}`.
+See [Stream Workflow Outputs](../concepts/stream-workflow-outputs.md) for the event format and
+client code for both.
 
 ### Registering Moco with an MCP client
 
@@ -252,8 +256,8 @@ the run is dispatched, never *what* it does — the workflow's own inputs go in 
 | `tier` | string | Execution stage — `dev`, `beta`, `prod`. Selects which deployed version a name resolves to |
 | `workflow_id` | string | Caller-supplied ID. Generated when omitted; required for entity workflows |
 | `trace_id` | string | Correlation ID shared by the run and all its children. Generated when omitted |
-| `debug_mode` | bool | Emit debug events, including `#`-marked variables |
-| `debug_info` | any | Arbitrary payload echoed into debug events |
+| `debug_mode` | bool | Enable `debug_info` mocks and run child workflows by content. Events (`#`-marked variables, activity progress) stream regardless |
+| `debug_info` | any | Arbitrary payload echoed into stream events |
 | `enable_otel_trace` | bool | Emit OpenTelemetry spans for the run |
 | `catch_exception` | bool | Return the error as a result instead of failing the run |
 | `retry_policy` | object | Timeout and retry configuration for the run |

@@ -17,8 +17,8 @@ The connection URL comes from the `connection_url` input field or, when that is 
 integration for this provider.
 
 :::note The same variable enables debug streaming
-`MOCO_RMQ_CONNECTION_URL` also backs the debug event bus. A deployment without it loses live run
-output and [`builtin.event.emit_debug_event`](./event.md) as well.
+`MOCO_RMQ_CONNECTION_URL` also backs the stream event bus. A deployment without it loses live run
+output and [`builtin.event.emit_stream_event`](./event.md) as well.
 :::
 
 ## Defaults

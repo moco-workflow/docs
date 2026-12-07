@@ -129,7 +129,7 @@ browser session to one worker — and must not be overridden.
 | [Built-in Core](./activities/builtin-core.md) | 3 | Clock, delay, and running a workflow inside an activity |
 | [State Store](./activities/state.md) | 8 | Durable key/value storage that outlives a run |
 | [Secrets](./activities/secret.md) | 4 | The secret store behind every `*_secret_key` field |
-| [Events & Metrics](./activities/event.md) | 2 | Debug events and metrics for observability |
+| [Events & Metrics](./activities/event.md) | 2 | Stream events and metrics for observability |
 | [Schedules](./activities/schedule.md) | 9 | Managing a workflow's recurring runs from a workflow |
 | [HTTP](./activities/http.md) | 1 | Calling any HTTP service |
 | [Shell](./activities/shell.md) | 1 | Running a command on the worker |
@@ -209,7 +209,7 @@ browser session to one worker — and must not be overridden.
 
 | Activity | Description |
 | --- | --- |
-| [`builtin.event.emit_debug_event`](./activities/event.md#builtineventemit_debug_event) | Publish a debug event, streamed live to the client |
+| [`builtin.event.emit_stream_event`](./activities/event.md#builtineventemit_stream_event) | Publish a stream event, streamed live to the client |
 | [`builtin.event.emit_metric_event`](./activities/event.md#builtineventemit_metric_event) | Publish a metric to Kafka |
 
 ### HTTP, shell, SQL and email

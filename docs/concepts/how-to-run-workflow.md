@@ -182,7 +182,7 @@ published in, picked by name resolution (see [Releasing and Sharing](./release-a
 | `tier` | Execution stage — `dev`, `beta`, `prod`. Decides which deployed version a name resolves to |
 | `workflow_id` | The run's address. Generated when omitted |
 | `trace_id` | Correlation ID shared with every child workflow. Generated when omitted |
-| `debug_mode` | Emit debug events, including variables marked with `#` |
+| `debug_mode` | Enable `debug_info` mocks and run child workflows from local content. Not needed for streaming: `#` variables and activity progress always stream |
 | `enable_otel_trace` | Emit OpenTelemetry spans |
 | `catch_exception` | Return the error as the run's result instead of failing the run. Top-level runs only — inside a workflow, handle a child's failure with `on_error` |
 | `retry_policy` | Timeout and retry configuration for the run |

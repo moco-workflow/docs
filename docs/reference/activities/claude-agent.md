@@ -74,8 +74,8 @@ returns a **partial result**, where exhausting the activity timeout just fails t
 | `relay_granularity` | enum | no | `"result"` | `none`, `result`, `turn` or `message` |
 | `relay_thinking` | bool | no | `false` | Include thinking blocks in relayed events |
 | `target_workflow_id` | str | no | current workflow | Workflow relayed events are delivered to |
-| `debug_thinking` | bool | no | `false` | Include thinking blocks in the debug stream |
-| `debug_tool_input` | bool | no | `false` | Include tool argument *values* in the debug stream, not just their keys |
+| `debug_thinking` | bool | no | `false` | Include thinking blocks in the event stream |
+| `debug_tool_input` | bool | no | `false` | Include tool argument *values* in the event stream, not just their keys |
 | `include_transcript` | bool | no | `false` | Return the full message transcript |
 | `max_result_chars` | int | no | `null` | Truncate the returned result text |
 | `max_transcript_chars` | int | no | `null` | Truncate the returned transcript |

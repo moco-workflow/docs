@@ -5,7 +5,7 @@ sidebar_position: 8
 
 # Exposing a Workflow as an Agent Tool
 
-An agent built on the moco agent harness can call your deployed workflows as **tools**: the
+An agent built on the [moco agent harness](../concepts/moco-agent.md) can call your deployed workflows as **tools**: the
 model decides when a workflow would help, fills in its input, and gets its output back. A
 workflow opts in by declaring `header.metadata.tool`. Nothing is offered until an agent admin
 imports it.
@@ -65,6 +65,8 @@ moco publish
 `moco validate` reports a malformed `tool` block. `moco publish` refuses to publish one, and
 collects every valid declaration in the package into the package manifest (`manifest.tools`),
 which is where agents find them. Two tools with the same name in one package are an error.
+The server builds the same manifest itself when a package is published, so a package published
+by a workflow (for example by an agent) carries it too.
 
 ## Make it available to an agent
 
@@ -80,3 +82,32 @@ provider's toolset to the agent.
 - If a new version changes the `tool` block (description, parameters, side effects), the
   provider marks the tool as changed and disables it until an admin accepts the change. A
   redeploy that leaves the block alone changes nothing.
+
+## Shared workflows and the moco-platform toolset
+
+An agent admin can also enable the **moco-platform** toolset (**Tools → Agent toolsets**). With
+it the agent searches and runs moco activities and every workflow **shared to all** on the
+stage: its wfspec has `share_to_all`, or its deployment targets `*`. Nothing has to be imported,
+and the workflow does not need a `tool` block.
+
+- **Tier.** **Tools → Platform access** sets which activities the agent reaches. *Standard* is a
+  curated list. *Extended* is every activity except deploy, secrets, state, schedules, shell and
+  coding agents. *Full* is every activity, and needs platform deploy authorization.
+- **Approval.** Each call asks for approval unless its target is read-only. A workflow is
+  read-only only if its `tool` block declares `side_effects: none` or `read`, so declare one
+  to let agents run your workflow without an approval card.
+- **Identity.** Every call runs as the chatting user.
+
+## Publishing permissions
+
+Publishing and deploying check the caller's namespace privileges:
+
+| Operation | Privilege needed |
+| --- | --- |
+| Publish a new version (it is deployed to you on `dev`) | `wfspec:create` |
+| Deploy to another stage, or add or remove targets | `deploy_wfspec` |
+| Target everyone (`*`), or set `share_to_all` | `share_wfspec` |
+| Delete a wfspec | `wfspec:delete` |
+
+The checks apply whoever publishes: the CLI, the UI, or an agent through the moco-evolve
+tools. Namespace admins hold all of these privileges.

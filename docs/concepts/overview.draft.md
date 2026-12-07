@@ -96,7 +96,6 @@ discount: "{{ price * 0.1 if price > 100 else 0 }}"
 
 ### Expression Types
 - **python**: Standard Python evaluation (default)
-- **python_glom**: Path-based data extraction
 - **literal**: No evaluation, treat as string
 - **jinja**: Jinja2 template rendering
 
@@ -152,8 +151,7 @@ temp@: "{{ calculation() }}"
 value#: "{{ important_data }}"
 
 # Force expression type
-template#literal: "{{ not_evaluated }}"
-path#python_glom: "data.nested.field"
+template|literal: "{{ not_evaluated }}"
 ```
 
 ## Runtime Modes

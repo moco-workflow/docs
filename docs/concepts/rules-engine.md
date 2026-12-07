@@ -62,6 +62,7 @@ A **rule** is an `if` / `then` pair:
 |-------|----------|---------|
 | `id` | yes | Unique identifier for the rule |
 | `name`, `description` | no | Documentation; surfaced in logs |
+| `priority` | no | Higher is evaluated first within a cycle; default 0 |
 | `if.with_facts` | yes | The facts this rule depends on |
 | `if.expression` | yes | Condition — an expression, or an `and` / `or` / `not` tree |
 | `then.set_facts` | no | Facts asserted when the rule fires |
@@ -164,6 +165,9 @@ The engine evaluates rules, applies the conclusions of those that fire, and repe
 after the first only re-evaluates rules that depend on facts changed in the previous cycle. It stops
 when a cycle fires nothing — a fixed point — or when every fact in `terminate_facts` has been
 derived.
+
+A fact only counts as changed when its value is different, and a rule never fires twice on the same
+values of its `with_facts` — so a rule's actions run once per distinct input, not once per cycle.
 
 Use it when you have input data and want conclusions: classification, scoring, enrichment,
 eligibility.
@@ -309,9 +313,30 @@ facts simply accumulate towards a conclusion: monitoring, alert correlation, str
 
 ## Practical notes
 
-**Rules fire in an unspecified order.** Write them so it does not matter. In the loan example the
-credit tiers are mutually exclusive conditions rather than an if/else chain, which is what makes
-them safe to evaluate in any order.
+**Write rules so their order does not matter.** In the loan example the credit tiers are mutually
+exclusive conditions rather than an if/else chain, which is what makes them safe to evaluate in any
+order. The engine does have a fixed order — `priority` (higher first), then the order the rules are
+written in — so a run is repeatable, but leaning on it hides the logic.
+
+**When two rules may write the same fact, say what wins.** `input.on_conflict` decides what happens
+when a rule asserts a different value for a fact another rule already derived: `overwrite` (the
+default — the later one wins), `keep_first`, or `error`. `priority` plus `keep_first` is a
+first-match policy, the shape of "deny beats allow":
+
+```yaml
+rules_engine:
+  input:
+    facts: {role: "{{ role }}"}
+    on_conflict: keep_first
+  rules:
+    - id: deny_guests
+      priority: 10
+      if: {with_facts: [role], expression: "{{ role == 'guest' }}"}
+      then: {set_facts: [{decision: deny}]}
+    - id: allow_members
+      if: {with_facts: [role], expression: "{{ role is not None }}"}
+      then: {set_facts: [{decision: allow}]}
+```
 
 **Do arithmetic afterwards.** Rules are good at classification — turning numbers into categories and
 modifiers. Combining those modifiers into a final score is a `set` task. Splitting the two keeps
@@ -336,11 +361,14 @@ each rule readable and keeps the arithmetic in one place:
 `_score` is task-local (leading `_`): it exists only while `decide` runs, so only `decision` lands in
 the workflow context.
 
-**Failures are non-fatal, which cuts both ways.** A condition that raises is logged and treated as
-false; a rule that raises while applying its conclusions is logged and skipped. One malformed rule
-cannot take down a whole policy — but a typo in a fact name produces a rule that silently never
-fires rather than an error. Test your rule sets, and check the logs when a rule you expected to fire
-did not.
+**Failures are non-fatal by default, which cuts both ways.** A condition that raises is logged and
+treated as false; a rule that raises while applying its conclusions is logged and skipped. One
+malformed rule cannot take down a whole policy — but a typo in a fact name produces a rule that
+silently never fires rather than an error. Set `input.strict: true` to fail closed instead: a
+condition that uses a name missing from `with_facts`, raises with all its facts present, or does not
+return `True`/`False`, and any failing action or resolver, fails the task. A fact that simply has not
+arrived yet still reads as "not yet", so live sessions keep working. Use `strict` for anything that
+guards access or money, and test your rule sets either way.
 
 **Rules are data.** Because they live in YAML rather than code, a rule set can be published,
 versioned, and deployed like any other wfspec — which is usually the reason to use a rules engine at

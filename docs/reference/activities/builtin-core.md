@@ -115,7 +115,7 @@ A polling loop — `raise: break` leaves the loop once the job is done:
 :::note Long waits belong in `wait_for`
 `builtin.delay` holds an activity slot for its whole duration. To pause for hours or days, or
 until something happens, use a `wait_for` task or a state machine instead — see
-[Events](../../concepts/events.md).
+[Events in Workflows](../../concepts/events.md).
 :::
 
 ---
@@ -161,7 +161,7 @@ The commonly used fields; all are optional.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `debug_mode` | bool | Publish debug events for the embedded run |
+| `debug_mode` | bool | Run the embedded workflow in debug mode (mocks, children by content) |
 | `catch_exception` | bool | Return the error instead of failing the activity |
 | `trace_id` | str | Correlate the embedded run with the caller's trace |
 | `workflow_id` | str | Identifier for the embedded run |
@@ -193,7 +193,7 @@ Running a deployed spec by name:
     as: last_result
 ```
 
-Running an inline spec. The `#literal` modifier keeps the embedded document's `{{ }}`
+Running an inline spec. The `|literal` modifier keeps the embedded document's `{{ }}`
 expressions from being evaluated by the caller; they run inside the embedded workflow:
 
 ```yaml
@@ -202,7 +202,7 @@ header:
   workflow_name: run-embedded-sum
 
 context:
-  summing_child#literal: |
+  summing_child|literal: |
     header:
       schema_version: 2.0.0
       workflow_name: embedded-sum

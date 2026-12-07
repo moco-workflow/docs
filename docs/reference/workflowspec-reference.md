@@ -116,7 +116,7 @@ The header has no version. A workflow's version is the version of the package it
 ### `context`
 
 Initial variables that always exist. Entries are evaluated in order, so a later entry can use an
-earlier one. A name modifier on a key applies to its value (here `#literal` keeps a template
+earlier one. A name modifier on a key applies to its value (here `|literal` keeps a template
 unevaluated).
 
 ```yaml
@@ -127,7 +127,7 @@ header:
 context:
   started_at: '{{ now() }}'
   currency: USD
-  greeting_template#literal: 'Dear {{ customer }},'
+  greeting_template|literal: 'Dear {{ customer }},'
   audit_trail: []
 
 main:
@@ -403,7 +403,7 @@ Quoting tips:
 | Kind | Available |
 |---|---|
 | Builtins | Python builtins, except unsafe ones such as `eval`, `exec`, `compile`, `open`, `input`, `globals`, `vars`, `dir`, `type`, `getattr`, `setattr`, `delattr`, `hasattr` |
-| Libraries | `np` (numpy), `pd` (pandas), `pa` (pyarrow), `glom`, `json`, `yaml`, `re`, `base64`, `bs4` (BeautifulSoup), `dt` (`datetime` module), `rd` (`dateutil.relativedelta`) |
+| Libraries | `np` (numpy), `pd` (pandas), `pa` (pyarrow), `json`, `yaml`, `re`, `base64`, `bs4` (BeautifulSoup), `dt` (`datetime` module), `rd` (`dateutil.relativedelta`) |
 | Helpers | `now()` (current time, deterministic on replay), `uuid4()`, `copy`, `deepcopy`, `remap`, `StringIO`, `encrypt` |
 | Variables | Every visible variable, by bare name. See [Scopes and name resolution](#scopes-and-name-resolution) |
 
@@ -439,14 +439,13 @@ main:
 
 By default a value is evaluated as a Python expression. A modifier on the variable name changes
 how its value is evaluated. Modifiers are written after the name and are stripped before the
-value is stored (`report#jinja` stores `report`).
+value is stored (`report|jinja` stores `report`).
 
 | Modifier | Evaluation |
 |---|---|
-| `#python` | Python expression in `{{ }}` (the default) |
-| `#literal` | None. The value is kept exactly as written, braces included |
-| `#jinja` | Rendered as a sandboxed Jinja2 template, with every visible variable available. Use it for `{% if %}` / `{% for %}` and filters. Turned off when the deployment sets `MOCO_ENABLE_JINJA=false` |
-| `#python_glom` | The value is a glom spec, applied to `__context__`: `glom(__context__, <value>)`. A path must be a quoted Python string. Off unless the deployment sets `MOCO_ENABLE_GLOM=true` |
+| `\|python` | Python expression in `{{ }}` (the default) |
+| `\|literal` | None. The value is kept exactly as written, braces included |
+| `\|jinja` | Rendered as a sandboxed Jinja2 template, with every visible variable available. Use it for `{% if %}` / `{% for %}` and filters. Turned off when the deployment sets `MOCO_ENABLE_JINJA=false` |
 
 ```yaml
 header:
@@ -461,20 +460,17 @@ input:
 main:
   set:
     # Kept as text, for example to render later or pass to another system.
-    - template#literal: 'Hello {{ name }}'
+    - template|literal: 'Hello {{ name }}'
 
     # Jinja2 has statements and filters, which one Python expression does not.
-    - roster#jinja: |
+    - roster|jinja: |
         {% for p in people | sort(attribute='name') %}
         - {{ p.name | upper }} ({{ p.dept }})
         {% endfor %}
-
-    # A glom path. Note the inner quotes: the value is Python, not a bare path.
-    - first_dept#python_glom: '"people.0.dept"'
 ```
 
 Modifiers chain left to right, each applied to the previous result; later passes act only on
-strings. `#python#python` evaluates twice, which turns a string into a second expression:
+strings. `|python|python` evaluates twice, which turns a string into a second expression:
 
 ```yaml
 header:
@@ -486,10 +482,10 @@ context:
 
 main:
   set:
-    - pointer#literal: '{{ user_email }}'    # stored as the text '{{ user_email }}'
+    - pointer|literal: '{{ user_email }}'    # stored as the text '{{ user_email }}'
     # pass 1: '{{ pointer }}'    -> '{{ user_email }}'
     # pass 2: '{{ user_email }}' -> 'ada@example.com'
-    - value#python#python: '{{ pointer }}'
+    - value|python|python: '{{ pointer }}'
 ```
 
 Modifiers can be used wherever a variable is written: `context` keys, `set` and `output.set`
@@ -555,11 +551,12 @@ A **write target** is a place where a variable is written: the keys of `context`
 `workflow` and `rules_engine`. A target is a name with optional markers:
 
 ```text
-target   :=  [_]name[@][#modifier...][#]
+target   :=  [_]name[@][|modifier...][#[topic]]
           |  '{{ name[<key>]... }}'          # subscript assignment, set and output.set only
 
 name     :=  a letter, then letters, digits or _
-modifier :=  python | literal | jinja | python_glom
+modifier :=  python | literal | jinja
+topic    :=  a name, or a template containing {{ expr }}
 ```
 
 | Part | Meaning |
@@ -567,11 +564,12 @@ modifier :=  python | literal | jinja | python_glom
 | `name` | Write to the workflow context |
 | `_name` | Write to the **task-local** scope: visible to the rest of this task, then discarded |
 | `name@` | Write to the **container scope**: the nearest enclosing `tasks` container or loop iteration |
-| `#modifier` | Evaluate the value with this [modifier](#evaluation-modifiers). Repeatable |
-| trailing `#` | Log the stored value as a debug event, shown by the `moco` CLI |
+| `\|modifier` | Evaluate the value with this [modifier](#evaluation-modifiers). Repeatable |
+| `#` | Stream the stored value as a `debug_data` stream event, shown by the `moco` CLI |
+| `#topic` | Stream it as a stream event of type `topic` instead. See [Streaming values](#streaming-values-with-) |
 
-Markers combine in that order: `greeting_html@#jinja#` is a container-scoped variable rendered
-with Jinja2 and logged.
+Markers combine in that order: `greeting_html@|jinja#` is a container-scoped variable rendered
+with Jinja2 and streamed.
 
 ```yaml
 header:
@@ -601,16 +599,29 @@ Rules:
 
 - A name cannot both start with `_` and end with `@`.
 - A name cannot be `_` or a [reserved name](#reserved-names).
-- An unknown modifier (`#yaml`) is rejected when the wfspec is validated.
+- An unknown modifier (`|yaml`) is rejected when the wfspec is validated.
 - The scope markers `_` and `@` mean something only in `set`, `output.set` and `output.as`. In
-  `context` keys and `input` maps, only the modifiers and the trailing `#` apply.
+  `context` keys and `input` maps, only the modifiers and `#` apply.
 
-### Debug logging with a trailing `#`
+### Streaming values with `#`
 
-A trailing `#` emits a `data_log` debug event with the value that was stored. The `moco` CLI
-prints these events while the workflow runs, which makes it the main tool for inspecting a
-workflow. `_log#: '...'` is a common idiom: a throwaway task-local whose only purpose is the log
-line.
+A `#` streams the stored value as a stream event on every run. The `moco` CLI prints these events
+while the workflow runs, which makes it the main tool for inspecting a workflow. `_log#: '...'`
+is a common idiom: a throwaway task-local whose only purpose is the log line.
+
+The text after `#` is the **topic**, which becomes the event's `event_type`:
+
+| Target | Event type |
+|---|---|
+| `x#`, `x#debug_data` | `debug_data`, the default, highlighted by the CLI and UI |
+| `x#progress` | `progress`, or any other name of your choice |
+| `x#{{ session_id }}` | Evaluated when the value is written, here the session id |
+
+Every event goes to the run's event stream (`<trace_id>:events`) with `event_data`
+`{key, value}`, so a client tells streams apart by `event_type`. A topic cannot be
+`workflow_progress`, the event type of the run's own progress events (their `event_data.status`
+is `workflow_start`, `step_end`, `activity_progress`, ...), nor a modifier name: `x#python` is the old modifier syntax and is rejected with a hint to write
+`x|python`.
 
 ```yaml
 header:
@@ -619,11 +630,14 @@ header:
 
 input:
   items: [a, b]
+  session_id: s-42
 
 main:
   set:
     - _log#: 'processing {{ len(items) }} items'
     - first#: '{{ items[0] }}'
+    - _step#progress: 'step 1 of 2'
+    - _note#{{ session_id }}: 'visible to whoever follows this session'
 ```
 
 ### Subscript assignment
@@ -655,7 +669,7 @@ These keys can appear on a task of any kind.
 
 | Key | Type | Description |
 |---|---|---|
-| `task_name` | string | Identifies the task in logs, traces, debug events and tests. Unique within the document |
+| `task_name` | string | Identifies the task in logs, traces, stream events and tests. Unique within the document |
 | `skip_if` | [condition](#conditions) | When true, the task does not run |
 | `props` | mapping | Options; `execute_mode` and `join_type` configure a `tasks` container |
 | `output` | `{set, data, as}` | Processes the task's raw output into its result |
@@ -1380,7 +1394,7 @@ switch    := switch: {value, cases: [{match, do: task}, ...], default?: task}
 branches  := branches: [{if, do}, {elif, do}..., {else:, do}?]
 
 condition := '{{ expr }}' | {and: [condition...]} | {or: [condition...]} | {not: condition}
-target    := [_]name[@][#python|#literal|#jinja|#python_glom...][#]
+target    := [_]name[@][|python|literal|jinja...][#[topic]]
 ```
 
 | Name | Meaning |
@@ -1388,4 +1402,4 @@ target    := [_]name[@][#python|#literal|#jinja|#python_glom...][#]
 | `_` | Raw output of the current task, in its `output`; the error, in `on_error.do` |
 | `__context__` | Merged view of every visible variable |
 | `x` / `x@` / `_x` | Context / container scope / task-local |
-| `x#` | Log the stored value |
+| `x#` / `x#topic` | Stream the stored value (event type `debug_data` / `topic`) |
