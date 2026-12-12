@@ -63,13 +63,13 @@ configuration (LLM endpoints, ports, Langfuse), upgrading and resetting.
 ### Install
 
 The dev server serves the CLI under
-[`http://localhost:8080/tools/`](http://localhost:8080/tools/) (the directory is browsable and
-shows the version):
+[`http://localhost:8080/tools/`](http://localhost:8080/tools/) as `moco-cli.tgz`
+(`moco --version` shows which version you installed):
 
 ```bash
-curl -O http://localhost:8080/tools/moco-cli-1.0.0.tgz
+curl -O http://localhost:8080/tools/moco-cli.tgz
 
-npm i -g moco-cli-1.0.0.tgz
+npm i -g moco-cli.tgz
 
 moco --help
 ```
@@ -333,8 +333,8 @@ Everything above works the same against the hosted service at `https://www.my-mo
 your own account. Install the CLI from there if you don't have it yet:
 
 ```bash
-curl -O https://www.my-moco.com/tools/moco-cli-1.0.0.tgz
-npm i -g moco-cli-1.0.0.tgz
+curl -O https://www.my-moco.com/tools/moco-cli.tgz
+npm i -g moco-cli.tgz
 ```
 
 Switch to the built-in `my-moco` profile and log in:

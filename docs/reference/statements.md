@@ -85,12 +85,14 @@ activity:
 |---|---|
 | `type` | Activity type, such as `http.request` (required). See the [Activity Catalog](./activity-catalog.md) |
 | `input` | The activity's input fields. Evaluated each time the task runs |
-| `options.retry_policy` | Timeouts and retries, laid over the header's `default_activity_retry_policy`. Field values may be expressions, evaluated each time the task runs. See [Retry policy](./workflowspec-reference.md#retry-policy) |
+| `options.retry_policy` | Timeouts and retries, laid over the header's `default_activity_options.retry_policy`. Field values may be expressions, evaluated each time the task runs. See [Retry policy](./workflowspec-reference.md#retry-policy) |
 | `options.execute_locally` | Run the activity in the workflow's own process. Overrides the activity's default only when set |
 | `options.enable_cache` | Cache the activity's result |
 | `options.cache_policy` | `expire_in_seconds` (cache lifetime), `disable` |
 | `options.async_mode` | Do not wait: return a token now, and publish the result later as an event |
 | `options.async_event_topic` | Topic of that event. Default `default` |
+
+Every `options` key can be given a document-wide default in `header.metadata.default_activity_options`; see [Default activity options](./workflowspec-reference.md#default-activity-options).
 
 **Result `_`:** the activity's result. With `async_mode`, a token string: the result arrives
 later as an event on `async_event_topic` whose `event_type` is that token. Collect it with

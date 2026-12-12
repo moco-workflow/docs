@@ -59,6 +59,10 @@ An `activity` task names the activity type, gives it an `input`, and optionally 
 | `options.async_mode` | bool | Start the activity and continue without waiting. See [`async_mode`](#fire-and-forget-async_mode) |
 | `options.async_event_topic` | string | Topic the completion event is published to in `async_mode` (default: `default`) |
 
+Any of these `options` can be given a default for the whole document in
+`header.metadata.default_activity_options`; each activity's own `options` is laid over it. See
+[Default activity options](../reference/workflowspec-reference.md#default-activity-options).
+
 Like every task, an activity task also takes the shared keys: `task_name`, `skip_if` (skip it when a
 condition is true), `output` and `on_error`. See
 [Workflowspec Structure](./workflowspec.md#tasks).
@@ -277,18 +281,19 @@ anywhere. See [Workflowspec Structure](./workflowspec.md#a-tasks-result-_-and-ou
 ## Retry and Timeout
 
 An activity's effective retry policy is the workflow's default,
-`header.metadata.default_activity_retry_policy`, with the activity's own `options.retry_policy`
-laid over it field by field:
+`header.metadata.default_activity_options.retry_policy`, with the activity's own
+`options.retry_policy` laid over it field by field:
 
 ```yaml
 header:
   schema_version: 2.0.0
   workflow_name: resilient-fetch
   metadata:
-    default_activity_retry_policy:     # every activity starts from this
-      max_attempts: 3
-      initial_interval_sec: 1
-      timeout_sec: 60
+    default_activity_options:          # every activity starts from this
+      retry_policy:
+        max_attempts: 3
+        initial_interval_sec: 1
+        timeout_sec: 60
 
 main:
   task_name: fetch-data
@@ -327,9 +332,10 @@ header:
   schema_version: 2.0.0
   workflow_name: sized-uploads
   metadata:
-    default_activity_retry_policy:
-      max_attempts: '{{ 3 if environment == "prod" else 1 }}'   # fail fast outside prod
-      timeout_sec: 60
+    default_activity_options:
+      retry_policy:
+        max_attempts: '{{ 3 if environment == "prod" else 1 }}'   # fail fast outside prod
+        timeout_sec: 60
 
 input:
   environment: prod
@@ -461,9 +467,13 @@ Force activities to run in the workflow process (bypass Temporal workers):
 - Testing/debugging
 
 **Caution:** Local activities:
-- Don't get automatic retries
-- Run in workflow process (blocking)
-- Can impact workflow performance
+- Run in the workflow's worker, so a slow one holds up the other workflows on it
+- Are still retried by their `retry_policy`, but have no heartbeat deadline: give them a
+  `timeout_sec`
+
+To run *every* step of a workflow on the same worker, set `execute_locally: true` in
+`header.metadata.default_activity_options`. See
+[Keep a Workflow Run on One Worker](../guides/worker-affinity.md).
 
 ### Activities that are already local by default
 
@@ -557,7 +567,7 @@ documented for platform developers in `moco-core/docs/creating-activity-provider
 
 ### Give Every Call a Timeout
 
-Set a workflow-wide default in `header.metadata.default_activity_retry_policy`, then override it
+Set a workflow-wide default in `header.metadata.default_activity_options.retry_policy`, then override it
 where an activity is unusually fast or slow:
 
 ```yaml

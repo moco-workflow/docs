@@ -57,7 +57,7 @@ SDK-level retries are disabled; retrying is the workflow runtime's job.
 | `proxy` | str | no | `null` | Proxy URL for this request |
 | `response_format` | object | no | `null` | `{type: text}`, `{type: json_object}`, or a `json_schema` block for structured output |
 | `tools` | list[object] | no | `null` | Function tool definitions the model may call |
-| `tool_choice` | str \| object | no | `null` | `none`, `auto`, `required`, or a named tool |
+| `tool_choice` | str \| object | no | `null` | `none`, `auto`, `required`, or a named tool. Like every field, it takes an expression (`"{{ choice }}"`) |
 | `stream` | bool | no | `false` | Stream the response internally — see the note below |
 | `max_tokens` | int | no | `8000` | Maximum tokens to generate |
 | `temporature` | number | no | `0.1` | Sampling temperature |
@@ -80,7 +80,7 @@ the full set of fields, including `tools` and `response_format`.
 
 **Output**
 
-The assistant's message:
+The assistant's message, plus why generation stopped and what it cost:
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -88,8 +88,13 @@ The assistant's message:
 | `content` | str \| null | The generated text; `null` when the model only called tools |
 | `tool_calls` | list[object] \| null | Tool calls the model made, each with `id`, `type` and `function{name, arguments}` |
 | `refusal` | str \| null | Refusal message, when the model declined |
+| `finish_reason` | str \| null | `stop`, `length` (hit `max_tokens`), `tool_calls`, `content_filter`, ... |
+| `usage` | object \| null | `{prompt_tokens, completion_tokens, total_tokens, ...}` as the endpoint reports it; `null` when it reports none |
 
 `function.arguments` is a **JSON string**, not an object — parse it before use.
+
+The reply can be appended to `messages` as it is for the next turn: `finish_reason` and `usage`
+are removed from assistant messages before the request is sent.
 
 **Examples**
 

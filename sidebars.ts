@@ -91,6 +91,7 @@ const sidebars: SidebarsConfig = {
         'guides/testing',
         'guides/run-moco-workflow-through-api',
         'guides/scheduling-workflows',
+        'guides/worker-affinity',
         'guides/workflow-as-agent-tool',
         'guides/kubernetes-deployment',
         'guides/administering-moco',

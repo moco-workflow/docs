@@ -40,8 +40,9 @@ header:                     # Required: identity and metadata
   workflow_name: order-intake
   tags: [orders]
   metadata:
-    default_activity_retry_policy:
-      max_attempts: 3
+    default_activity_options:
+      retry_policy:
+        max_attempts: 3
 
 context:                    # Optional: initial variables (values may be expressions)
   status: pending
@@ -86,8 +87,9 @@ No other top-level keys are allowed.
   with a letter or digit: `process-order`, `billing.invoice-sync`. It is the name you run, test,
   publish and reference from other workflows.
 - `tags` — free-form labels for search and grouping.
-- `metadata` — an open map. The engine reads one key, `default_activity_retry_policy`, the retry
-  policy every activity starts from (see [Activities](./activities.md#retry-and-timeout)).
+- `metadata` — an open map. The engine reads `default_activity_options`, the activity `options`
+  (retry policy, local execution, caching, ...) every activity starts from (see
+  [Default activity options](../reference/workflowspec-reference.md#default-activity-options)).
 
 A document has **no version field**. A workflow's version is the version of the package it is
 published in (`moco.json`), so cutting a release never means editing the spec. See
@@ -449,7 +451,7 @@ or a tree of `{and: [...]}`, `{or: [...]}` and `{not: ...}`. See
 Errors are handled in two layers.
 
 **Retries.** A failing activity is retried by its retry policy:
-`header.metadata.default_activity_retry_policy`, overlaid with the activity's own
+`header.metadata.default_activity_options.retry_policy`, overlaid with the activity's own
 `options.retry_policy`. Only the final failure reaches the workflow. Retry policies apply on the
 Temporal runtime.
 
@@ -490,9 +492,10 @@ header:
   workflow_name: order-processing
   tags: [orders]
   metadata:
-    default_activity_retry_policy:
-      max_attempts: 3
-      timeout_sec: 30
+    default_activity_options:
+      retry_policy:
+        max_attempts: 3
+        timeout_sec: 30
 
 context:
   status: pending

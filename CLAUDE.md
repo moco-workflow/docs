@@ -21,7 +21,7 @@ The following are draft topics ideas for this project:
 - overview - what is moco workflow platform
 - quick start
   - use moco cli,
-    - download cli from https://my-moco.com/tools/moco-cli-<version>.tgz
+    - download cli from https://my-moco.com/tools/moco-cli.tgz
     - with ai agent
   - use moco console
 - concepts

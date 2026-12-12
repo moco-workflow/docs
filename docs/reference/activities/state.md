@@ -128,7 +128,57 @@ Patterns (`key_pattern`, `topic_pattern`, `name_pattern`) use `*` as the wildcar
 ## Defaults
 
 All nine: 60 s timeout, 3 attempts. All are safe to retry — writes are upserts and deletes are
-idempotent.
+idempotent. A [compare-and-set](#versions-and-compare-and-set) write is safe too: a retry of
+an attempt that already committed reports success, not a conflict.
+
+## Versions and compare-and-set
+
+Every entry has a `version`. Each write (`set_state`, `update_topic`) bumps it by one, and a
+key that does not exist counts as version `0`. `get_state_with_ts` returns it, and so does
+every `set_state`.
+
+Give `set_state` an `expected_version` and it becomes a compare-and-set. It writes only if the
+entry is still at that version, so two workflows that read, modify and write the same key
+cannot silently overwrite each other:
+
+- `expected_version: 0` creates the entry only if it does not exist yet.
+- `expected_version: N` replaces it only if it is at version `N`.
+- On a mismatch nothing is written, and the output is
+  `{ok: false, code: conflict, version: <current>}`. The task does not fail, so check `ok`.
+
+The usual pattern is a short retry loop: read, apply the change to what you just read, write
+with the version you read, and stop once the write succeeds.
+
+```yaml
+- task_name: add-tag
+  loop:
+    in: "{{ range(3) }}"
+    foreach: attempt
+    do:
+      tasks:
+        - task_name: read
+          activity:
+            type: builtin.state.get_state_with_ts
+            input: {namespace: profiles, key: "{{ user }}"}
+          output:
+            as: row@
+        - task_name: write
+          activity:
+            type: builtin.state.set_state
+            input:
+              namespace: profiles
+              key: "{{ user }}"
+              value: >-
+                {{ dict(row['value'] or {},
+                        tags=sorted(set((row['value'] or {}).get('tags', [])) | {tag})) }}
+              expected_version: "{{ row['version'] }}"
+          output:
+            as: written
+        - task_name: done
+          raise: {if: "{{ written['ok'] }}", type: break}
+```
+
+After the loop, `written['ok']` is false only if all three attempts lost a race.
 
 ---
 
@@ -145,10 +195,15 @@ Writes a value, creating the entry or replacing it.
 | `value` | any | yes | — | The value to store; any JSON-serializable structure |
 | `topic` | str | no | `null` | Tag for bulk operations. Omitting it clears an existing tag |
 | `in_global_ns` | bool | no | `false` | Write to the shared namespace |
+| `expected_version` | int | no | `null` | Write only if the entry is at this version (`0` = only if absent). See [compare-and-set](#versions-and-compare-and-set) |
 
 **Output**
 
-None.
+| Field | Type | Description |
+| --- | --- | --- |
+| `ok` | bool | `true` if the value was written |
+| `version` | int | The new version, or on a conflict the entry's current version (`0` if absent) |
+| `code` | str | `conflict`, only when `ok` is `false` |
 
 **Example**
 
@@ -210,8 +265,9 @@ The stored value, or `null` when the key does not exist. Reading a missing key i
 
 ## `builtin.state.get_state_with_ts`
 
-Reads a value together with the time it was last written. Use it to decide whether a cached entry
-is still fresh.
+Reads a value together with the time it was last written and its version. Use it to decide
+whether a cached entry is still fresh, or to read before a
+[compare-and-set](#versions-and-compare-and-set) write.
 
 **Input**
 
@@ -223,6 +279,7 @@ Same as [`get_state`](#builtinstateget_state): `namespace`, `key`, `in_global_ns
 | --- | --- | --- |
 | `value` | any | The stored value, or `null` when the key does not exist |
 | `last_update_time` | str \| null | ISO-8601 timestamp of the last write, or `null` |
+| `version` | int | Bumped by every write; `0` when the key does not exist |
 
 **Example**
 

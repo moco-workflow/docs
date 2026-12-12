@@ -93,9 +93,10 @@ header:
   tags: [orders, intake]
   metadata:
     owner: team-orders                # free-form
-    default_activity_retry_policy:    # read by the engine
-      max_attempts: 3
-      timeout_sec: 60
+    default_activity_options:         # read by the engine
+      retry_policy:
+        max_attempts: 3
+        timeout_sec: 60
     schedules:                        # schedules users can create by name
       nightly:
         cron: ["0 2 * * *"]
@@ -107,11 +108,55 @@ header:
 | `schema_version` | yes | Version of the wfspec language, `2.x.y`. Use `2.0.0` |
 | `workflow_name` | yes | Name of the workflow. Lowercase letters, digits, `.`, `_` and `-`, starting with a letter or digit |
 | `tags` | no | List of strings, used for search and grouping |
-| `metadata` | no | Free-form mapping. The engine reads one key: `default_activity_retry_policy`, the [retry policy](#retry-policy) every activity in the document starts from. `schedules` declares the schedules the workflow is meant to run on, see [Declaring schedules](../guides/scheduling-workflows.md#declaring-schedules-in-the-workflow) |
+| `metadata` | no | Free-form mapping. The engine reads `default_activity_options`, the [default `options`](#default-activity-options) every activity in the document starts from. `schedules` declares the schedules the workflow is meant to run on, see [Declaring schedules](../guides/scheduling-workflows.md#declaring-schedules-in-the-workflow) |
 
 The header has no version. A workflow's version is the version of the package it is published in
 (`moco.json`), so publishing a new release never requires editing the spec. See
 [Release and Sharing](../concepts/release-and-sharing.md).
+
+#### Default activity options
+
+`header.metadata.default_activity_options` takes the same keys as an activity's `options`
+(`retry_policy`, `execute_locally`, `enable_cache`, `cache_policy`, `async_mode`,
+`async_event_topic`) and sets the default for every `activity` task in the document. Each
+activity's own `options` is laid over it:
+
+- `retry_policy` and `cache_policy` are merged field by field, so an activity can change one
+  field and inherit the rest.
+- Every other option is replaced whole when the activity sets it.
+
+Expressions are evaluated after the merge, each time the task runs, in that activity's scope. A
+default should therefore only use names that exist everywhere, such as inputs and context
+variables.
+
+```yaml
+header:
+  schema_version: 2.0.0
+  workflow_name: defaults-example
+  metadata:
+    default_activity_options:
+      retry_policy: {max_attempts: 3, timeout_sec: 60}
+      execute_locally: true
+      cache_policy: {expire_in_seconds: 600}
+
+main:
+  task_name: fetch
+  activity:
+    type: http.request
+    input: {method: GET, url: https://httpbin.org/get}
+    options:
+      retry_policy: {timeout_sec: 10}   # max_attempts (3) is inherited
+      execute_locally: false            # replaces the default
+```
+
+Setting `async_mode: true` as a default makes every activity in the document return a
+completion token instead of its result, so keep `async_mode` on the activities that need it.
+
+:::note
+`default_activity_options` replaces the older `default_activity_retry_policy` key. The old key is
+no longer read: a spec that still uses it validates, but its retry policy is ignored. Move it to
+`default_activity_options.retry_policy`.
+:::
 
 ### `context`
 
@@ -1123,8 +1168,9 @@ A `wait_for` timeout is **not** an error: its result is `null`. A `request` time
 A retry policy controls the timeouts and retries of an activity, or of a `sync` child workflow. It
 is applied by the Temporal runtime; the in-memory runtime ignores it.
 
-An activity's effective policy is `header.metadata.default_activity_retry_policy` with the
-activity's own `options.retry_policy` laid over it, field by field.
+An activity's effective policy is `header.metadata.default_activity_options.retry_policy` with
+the activity's own `options.retry_policy` laid over it, field by field (see
+[Default activity options](#default-activity-options)).
 
 | Field | Description |
 |---|---|
@@ -1143,10 +1189,11 @@ header:
   schema_version: 2.0.0
   workflow_name: retry-policy-example
   metadata:
-    default_activity_retry_policy:
-      max_attempts: 3
-      initial_interval_sec: 1
-      timeout_sec: 60
+    default_activity_options:
+      retry_policy:
+        max_attempts: 3
+        initial_interval_sec: 1
+        timeout_sec: 60
 
 main:
   task_name: fetch-report
@@ -1168,7 +1215,7 @@ main:
 
 Every field except `non_retryable_error_types` takes either a number or a `{{ }}` expression,
 and an expression must evaluate to a number. This holds wherever a policy is written:
-`header.metadata.default_activity_retry_policy`, an activity's `options.retry_policy`, and a child
+`header.metadata.default_activity_options.retry_policy`, an activity's `options.retry_policy`, and a child
 workflow's `options.retry_policy`. `non_retryable_error_types` is always a literal list.
 
 Expressions are evaluated each time the task runs, in that task's scope, so they can read inputs,
@@ -1181,9 +1228,10 @@ header:
   schema_version: 2.0.0
   workflow_name: computed-retry-policy-example
   metadata:
-    default_activity_retry_policy:
-      max_attempts: '{{ 3 if environment == "prod" else 1 }}'   # fail fast outside prod
-      timeout_sec: 60
+    default_activity_options:
+      retry_policy:
+        max_attempts: '{{ 3 if environment == "prod" else 1 }}'   # fail fast outside prod
+        timeout_sec: 60
 
 input:
   environment: prod
@@ -1272,9 +1320,10 @@ header:
   workflow_name: order-pipeline
   tags: [orders, example]
   metadata:
-    default_activity_retry_policy:
-      max_attempts: 3
-      timeout_sec: 30
+    default_activity_options:
+      retry_policy:
+        max_attempts: 3
+        timeout_sec: 30
 
 context:
   payment: pending

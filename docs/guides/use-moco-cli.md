@@ -24,12 +24,16 @@ The CLI is published as an npm tarball under
 [`https://www.my-moco.com/tools/`](https://www.my-moco.com/tools/):
 
 ```bash
-curl -O https://www.my-moco.com/tools/moco-cli-1.0.0.tgz
+curl -O https://www.my-moco.com/tools/moco-cli.tgz
 
-npm i -g moco-cli-1.0.0.tgz
+npm i -g moco-cli.tgz
 
+moco --version
 moco --help
 ```
+
+The file name stays the same across releases, so the same commands upgrade an existing install.
+`moco --version` shows which version you have.
 
 It is a single self-contained package. Node.js 18+ is required. If you installed an older
 version that shipped a separate `moco-lib` tarball, remove it with `npm uninstall -g @moco/lib`.
@@ -234,6 +238,10 @@ in sync:
 moco schema update     # download the current schema from the configured service
 moco schema show       # print the active schema and where it came from
 ```
+
+After you upgrade the CLI, a schema you downloaded earlier is older than the one the new CLI ships
+with. The next command notices this, downloads the schema from the service again, and falls back to
+the bundled schema if the service can't be reached. You don't need to do anything.
 
 The same schema drives autocompletion and inline diagnostics in the VSCode extension.
 

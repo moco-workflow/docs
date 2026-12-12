@@ -63,6 +63,11 @@ between steps as Temporal activity payloads is exactly what you want to avoid.
 
 Because a restart re-runs the whole spec, the workflow should be **idempotent**.
 
+Inside that one activity the wfspec runs on the in-memory engine, so child workflows and events
+behave as they do in `in-memory` mode, not as in `workflow` mode. The same is true of a workflow run
+as an activity from inside another workflow — see
+[Child workflows and events outside `workflow` mode](#child-workflows-and-events-outside-workflow-mode).
+
 Long runs in this mode heartbeat so Temporal can detect a dead worker: `heartbeat_timeout_sec` and
 `heartbeat_interval_sec` default to 60 s and 20 s, and both are overridable through `retry_policy`.
 
@@ -90,6 +95,48 @@ The trade-offs are absolute rather than gradual:
 moco run src/lookup.yaml --in-memory
 ```
 
+### Child workflows and events outside `workflow` mode
+
+Outside `workflow` mode, a wfspec is interpreted by the **in-memory engine**. There are three ways
+a run ends up there:
+
+| Use case | Where it runs | Started by |
+|----------|---------------|------------|
+| 1. Run in memory (`execute_mode: in-memory`) | The Moco server process | A client: CLI `--in-memory`, REST API, MCP |
+| 2. Run as a standalone activity (`execute_mode: standalone-activity`) | A single activity on a Moco worker | A client: CLI `--activity`, REST API, MCP |
+| 3. Run as an activity ([`builtin.execute_workflow`](./child-workflows.md#running-a-workflow-as-an-activity)) | A single activity on a Moco worker | A task inside another workflow |
+
+In all three, the wfspec being run is not itself a Temporal workflow, so it cannot start one, signal
+one, or be signalled. In cases 2 and 3 it runs on a worker, inside Temporal's activity, but that
+activity is only a container: what happens in it is in-memory execution. The wfspec still validates
+and runs, but these constructs behave differently:
+
+| Construct | `workflow` mode | In-memory execution (all three cases) |
+|-----------|-----------------|----------------------------------------|
+| `sync` child | A real child workflow, with its own history, timeout and retries | Runs **inline**, in-process. Its `retry_policy` does not apply |
+| `async` child | Starts the child and carries on; the parent gets the child's `workflow_id` | Runs **inline**: the parent waits for the child to finish and gets its output, not a `workflow_id` |
+| `detached` child | Starts the child, which outlives the parent | Runs **inline**: the parent waits for it, and the child ends with the run. A failure reaches the parent at that task |
+| `emit_event` to another workflow | Delivered as a Temporal signal to the `target_workflow_id` | Delivered only to a run in the **same process**. An event addressed to a Temporal workflow is **not delivered, and no error is raised** |
+| `emit_event` with `entity_workflow` (start-or-signal) | Starts the entity, or delivers to the running one | **Fails** at that task: there is no way to start the entity |
+| `wait_for` / `request` an event from another workflow | The workflow sleeps durably until the event arrives | Only a run in the same process can send it. Nothing else can reach the run, so the wait runs until its timeout |
+
+Events a workflow sends to itself, and state machines driven by them, work the same in every mode.
+
+The two silent cases need the most care. A spec that fans work out with `async` children still
+returns the right answer, only slower, because every child runs one after another. A spec that
+notifies another workflow with `emit_event` appears to succeed, but the event never arrives.
+
+So a wfspec that does any of the following belongs in `workflow` mode, and so does any wfspec that
+calls one through a child workflow, because the in-memory engine runs the whole subtree:
+
+- starts or signals an [entity workflow](#entity-workflows)
+- sends events to, or waits for events from, another running workflow
+- starts `async` or `detached` children that must run independently of the caller
+
+Case 3 is how to move only part of a run out of `workflow` mode. The parent stays a durable
+workflow, with all of the above available to it; the limits apply only to the child it runs as an
+activity, and to that child's own children.
+
 ### Choosing
 
 Start with `workflow`. Move a workflow to `standalone-activity` when per-step recording is
@@ -97,8 +144,9 @@ measurably in your way — large intermediate payloads or a very high step count
 is idempotent. Move to `in-memory` when the workflow is short, idempotent, and latency is the
 dominant concern.
 
-A workflow that waits on events, runs for hours, or must not be re-executed from the top belongs in
-`workflow` mode regardless of how attractive the other two look.
+A workflow that waits on events, signals other workflows, starts children that must run on their
+own, runs for hours, or must not be re-executed from the top belongs in `workflow` mode regardless
+of how attractive the other two look.
 
 ---
 
@@ -141,7 +189,10 @@ instance instead of failing. Callers do not have to know, or check, whether the 
 `signal_input` is the event delivered atomically with the start — so the first command is never
 lost to a race between starting the entity and sending to it.
 
-Entity workflows require `execute_mode: "workflow"`; `workflow_id` must be set explicitly.
+Entity workflows require `execute_mode: "workflow"`; `workflow_id` must be set explicitly. The
+same holds for a workflow that starts or signals an entity: in `in-memory` and
+`standalone-activity` runs, the start-or-signal fails (see
+[Child workflows and events outside `workflow` mode](#child-workflows-and-events-outside-workflow-mode)).
 
 From inside a workflow, the same start-or-signal is an `emit_event` task with an `entity_workflow`
 block. `target_workflow_id` is the entity's address:
@@ -222,16 +273,17 @@ numbers, never expressions.
 
 This policy governs the run as a whole. Individual activities carry their own retry policy in the
 spec — `options.retry_policy` on the `activity` task, over a document-wide default in
-`header.metadata.default_activity_retry_policy` — and that is the level to tune first:
+`header.metadata.default_activity_options.retry_policy` — and that is the level to tune first:
 
 ```yaml
 header:
   schema_version: 2.0.0
   workflow_name: fetch-report
   metadata:
-    default_activity_retry_policy:
-      timeout_sec: 60
-      max_attempts: 3
+    default_activity_options:
+      retry_policy:
+        timeout_sec: 60
+        max_attempts: 3
 
 input:
   fast: false

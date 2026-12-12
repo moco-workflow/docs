@@ -435,10 +435,11 @@ header:
   schema_version: 2.0.0
   workflow_name: flaky-call
   metadata:
-    default_activity_retry_policy:
-      max_attempts: 3
-      initial_interval_sec: 1
-      timeout_sec: 60
+    default_activity_options:
+      retry_policy:
+        max_attempts: 3
+        initial_interval_sec: 1
+        timeout_sec: 60
 
 main:
   task_name: fetch-data
@@ -610,9 +611,10 @@ header:
   schema_version: 2.0.0
   workflow_name: process-order
   metadata:
-    default_activity_retry_policy:
-      timeout_sec: 30
-      max_attempts: 3
+    default_activity_options:
+      retry_policy:
+        timeout_sec: 30
+        max_attempts: 3
 
 context:
   payment_status: pending

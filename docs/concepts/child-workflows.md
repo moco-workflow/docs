@@ -423,6 +423,10 @@ and a restart re-runs it from the top. It must be idempotent. This is the in-wor
 [How Workflows Run](./how-to-run-workflow.md#standalone-activity--one-durable-unit) and the
 [`builtin.execute_workflow` reference](../reference/activities/builtin-core.md#builtinexecute_workflow).
 
+The embedded run uses the in-memory engine, so inside it `sync`, `async` and `detached` children run
+inline, and events to other workflows and entity workflows do not work. See
+[Child workflows and events outside `workflow` mode](./how-to-run-workflow.md#child-workflows-and-events-outside-workflow-mode).
+
 ---
 
 ## Designing for reuse
