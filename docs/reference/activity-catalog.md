@@ -149,7 +149,7 @@ browser session to one worker — and must not be overridden.
 | [Claude Agent](./activities/claude-agent.md) | 1 | An autonomous agent loop with granted tools |
 | [OpenCode Agent](./activities/opencode-agent.md) | 1 | An autonomous opencode coding-agent loop, any model provider |
 | [LlamaIndex](./activities/llama-index.md) | 7 | Building and querying a vector index — RAG |
-| [Langfuse](./activities/langfuse.md) | 2 | Online and offline LLM evaluation |
+| [Langfuse](./activities/langfuse.md) | 4 | Online and offline LLM evaluation; reading traces back |
 | [TypeSafe](./activities/typesafe.md) | 1 | Typed yes/no, choice and score decisions (TypeSafe System One or Laya) |
 | [Playwright](./activities/playwright.md) | 26 | Browser automation |
 | [Selenium](./activities/selenium.md) | 23 | Browser automation via WebDriver |
@@ -328,6 +328,8 @@ browser session to one worker — and must not be overridden.
 | [`llama_index.drop_table`](./activities/llama-index.md#llama_indexdrop_table) | Drop an index's table and all its chunks |
 | [`langfuse.run_experiment`](./activities/langfuse.md#langfuserun_experiment) | Offline evaluation over a Langfuse dataset |
 | [`langfuse.create_score`](./activities/langfuse.md#langfusecreate_score) | Attach scores to the running workflow's trace |
+| [`langfuse.get_trace`](./activities/langfuse.md#langfuseget_trace) | Read a trace back (spans, errors, scores) for diagnosis |
+| [`langfuse.list_traces`](./activities/langfuse.md#langfuselist_traces) | Find traces by tag, name, user, session or time |
 | [`typesafe.system_one`](./activities/typesafe.md#typesafesystem_one) | Answer named noul/choice/score questions about text or JSON |
 
 ### Browser automation — Playwright

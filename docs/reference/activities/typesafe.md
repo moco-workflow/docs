@@ -63,6 +63,8 @@ point the worker at it:
 TYPESAFE_DEFAULT_BASE_URL=http://localhost:8002
 ```
 
+- Set `compression: false`. moco-systemone reads plain JSON only, and the SDK zstd-compresses
+  request bodies of 1 KB or more by default, which the server rejects with a 422.
 - `instructions` is optional. A question without it gets a generic prompt for its type.
 - `model` picks a model alias configured on the server. Any other name, including the default
   `jev-latest`, uses the server's default model.
@@ -95,6 +97,7 @@ retried.
 | `base_url` | str | no | `TYPESAFE_DEFAULT_BASE_URL` | API root, without `/v1/systemone` |
 | `apikey_secret_key` | str | no | `TYPESAFE_DEFAULT_API_KEY` | Name of a secret holding the API key |
 | `extra_body` | dict | no | `null` | Extra top-level request-body fields, merged over the request body |
+| `compression` | `zstd` \| `false` | no | `null` | Request-body compression, passed to the SDK. `null` uses the SDK default: zstd for bodies of 1 KB or more. Use `false` for a server that cannot decode zstd |
 
 #### Question
 
