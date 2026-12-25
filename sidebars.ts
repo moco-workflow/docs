@@ -23,7 +23,7 @@ const sidebars: SidebarsConfig = {
       label: 'Core Concepts',
       items: [
         'concepts/overview',
-        'concepts/dual-runtime',
+        'concepts/running-workflows',
         'concepts/workflowspec',
         'concepts/expressions',
         'concepts/activities',
@@ -32,7 +32,6 @@ const sidebars: SidebarsConfig = {
         'concepts/events',
         'concepts/stream-workflow-outputs',
         'concepts/child-workflows',
-        'concepts/how-to-run-workflow',
         'concepts/release-and-sharing',
         'concepts/moco-agent',
       ],

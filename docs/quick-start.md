@@ -74,7 +74,8 @@ npm i -g moco-cli.tgz
 moco --help
 ```
 
-It is a single self-contained package.
+It is a single self-contained package. To upgrade it later, run `moco update`, which reinstalls
+the CLI from the server of the active profile.
 
 ### Check the connection
 

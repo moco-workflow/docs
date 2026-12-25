@@ -243,5 +243,5 @@ See [Secret Activities](../reference/activities/secret.md).
 
 - [Using the Moco CLI](../guides/use-moco-cli.md) — `publish`, `session`, `secret`
 - [Composing Workflows](./child-workflows.md) — calling a workflow someone else published
-- [How Workflows Run](./how-to-run-workflow.md) — how `tier` selects a deployment
+- [Running Workflows](./running-workflows.md) — how `tier` selects a deployment
 - [Testing Workflows](../guides/testing.md) — what to run before you publish

@@ -14,7 +14,7 @@ Both are served by the same process, authenticate the same way, and are backed b
 Which you reach for depends on the caller: a service integration wants REST, an LLM agent wants MCP.
 
 For the conceptual model behind the `options` field used throughout this guide — execute modes,
-entity workflows, retry policies — see [How Workflows Run](../concepts/how-to-run-workflow.md).
+entity workflows, retry policies — see [Running Workflows](../concepts/running-workflows.md).
 
 ---
 
@@ -277,7 +277,7 @@ the run is dispatched, never *what* it does — the workflow's own inputs go in 
 - `"in-memory"` — runs in the server process with no Temporal involvement. Lowest latency, no
   durability, and no `start` / `cancel` / `terminate` / `status`.
 
-The trade-offs are covered in [How Workflows Run](../concepts/how-to-run-workflow.md).
+The trade-offs are covered in [Running Workflows](../concepts/running-workflows.md).
 
 ### retry_policy
 
@@ -331,7 +331,7 @@ delivering an event either way:
 
 `workflow_id` must be set explicitly — it is the entity's address. `signal_name` is the topic the
 workflow's state machine listens on, and `signal_input` is the event delivered atomically with the
-start. See [How Workflows Run](../concepts/how-to-run-workflow.md#entity-workflows).
+start. See [Running Workflows](../concepts/running-workflows.md#entity-workflows).
 
 ### trace_id and workflow_id
 
@@ -348,6 +348,6 @@ request in your own system:
 
 ## Next steps
 
-- [How Workflows Run](../concepts/how-to-run-workflow.md) — execute modes in depth
+- [Running Workflows](../concepts/running-workflows.md) — execute modes in depth
 - [Using the Moco CLI](./use-moco-cli.md) — the same operations from a terminal
 - [Activity Catalog](../reference/activity-catalog.md) — activity types for `/api/activity/execute`

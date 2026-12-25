@@ -159,15 +159,17 @@ Control how variables are evaluated and stored:
     - template|literal: '{{ not_evaluated }}'
 ```
 
-## Runtimes and Execute Modes
+## Execute Modes
 
-The same wfspec runs two ways: durably and distributed on **Temporal**, or entirely **in-memory**
-with no infrastructure. You pick per run, not per workflow — `moco run --in-memory`, or
-`execute_mode` through the API. A third mode, `standalone-activity`, runs the whole spec as one
-durable unit for data-heavy work.
+The same engine runs every wfspec, in one of two modes: **Temporal mode** dispatches each activity
+to Temporal workers and records every step, so the run is durable and distributed; **in-memory
+mode** executes activities locally in-process, with no infrastructure. You pick per run, not per
+workflow — `moco run --in-memory`, or `execute_mode` through the API. A third execute mode,
+`standalone-activity`, runs the whole spec in-memory inside one durable Temporal activity, for
+data-heavy work.
 
-See [Runtimes](./dual-runtime.md) for the trade-offs and
-[How Workflows Run](./how-to-run-workflow.md) for the execute modes and their options.
+See [Running Workflows](./running-workflows.md) for the trade-offs, the execute modes, and their
+options.
 
 ## Events
 
@@ -270,8 +272,7 @@ State machines provide:
 
 **Running and shipping it**
 
-- [Runtimes](./dual-runtime.md) — in-memory versus durable execution
-- [How Workflows Run](./how-to-run-workflow.md) — execute modes, entity workflows, run options
+- [Running Workflows](./running-workflows.md) — execute modes, entity workflows, run options
 - [Using the Moco CLI](../guides/use-moco-cli.md) — run, test, publish
 - [Running Workflows Through the API](../guides/run-moco-workflow-through-api.md) — REST and MCP
 - [Testing Workflows](../guides/testing.md) — `*.test.yaml` suites

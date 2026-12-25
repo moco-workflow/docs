@@ -59,7 +59,7 @@ Each of these is a moco workflow, so it gets durable execution, retries and `moc
   into the conversation.
 - **Guardrails, telemetry and feedback.** Content and tool-call checks, cost limits, usage
   counters and 👍/👎 feedback.
-- **Durable sessions.** A conversation is a long-running [entity workflow](./how-to-run-workflow.md#entity-workflows).
+- **Durable sessions.** A conversation is a long-running [entity workflow](./running-workflows.md#entity-workflows).
   You can come back to it after any idle period, and its context stays bounded.
 
 A web UI provides chat and administration for any agent: settings, tools, memory, approvals,
@@ -221,6 +221,6 @@ may call.
 
 - [Exposing a Workflow as an Agent Tool](../guides/workflow-as-agent-tool.md): give the agent new skills
 - [Releasing and Sharing](./release-and-sharing.md): packages, stages, targets and access control, which the agent's evolve tools rely on
-- [How Workflows Run](./how-to-run-workflow.md#entity-workflows): entity workflows, the model behind agent sessions
+- [Running Workflows](./running-workflows.md#entity-workflows): entity workflows, the model behind agent sessions
 - [State Machines](./state-machines.md): the event-driven model behind sessions, approvals and the agent loop
 - [Stream Workflow Outputs](./stream-workflow-outputs.md): how agent progress reaches the UI

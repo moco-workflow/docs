@@ -171,7 +171,8 @@ timeouts. The parent waits for the result.
 
 Reach for `sync` when the child needs its own `retry_policy`, its own timeout, or its own entry in
 the workflow history — typically when someone else owns it. On Temporal a `sync` child is a real
-child workflow; the in-memory runtime runs it in-process.
+child workflow, and so it is when started from an in-memory run, as long as a Temporal service
+is configured. Without one (local tests), the child runs in-process.
 
 ### `async` — start and keep going
 
@@ -358,7 +359,7 @@ A `workflow` task can carry `options`, applying to that child only:
 | Option | Purpose |
 |--------|---------|
 | `retry_policy` | Timeout and retry configuration for the child (Temporal only) |
-| `execute_mode` | `workflow`, `standalone-activity` or `in-memory` — see [How Workflows Run](./how-to-run-workflow.md) |
+| `execute_mode` | `workflow`, `standalone-activity` or `in-memory` — see [Running Workflows](./running-workflows.md) |
 | `debug_mode`, `debug_info` | Run the child in debug mode (mocks from `debug_info`, children by content) |
 | `enable_otel_trace` | Emit OpenTelemetry spans |
 | `entity_workflow_args` | Entity-workflow configuration |
@@ -386,7 +387,7 @@ options. `trace_id` in particular is inherited: parent and every descendant shar
 whole tree is greppable by a single ID.
 
 To start a child at an address of your choosing — an
-[entity workflow](./how-to-run-workflow.md#entity-workflows) — use `emit_event` with
+[entity workflow](./running-workflows.md#entity-workflows) — use `emit_event` with
 `entity_workflow` and a `target_workflow_id`: it starts the entity if it is not running and delivers
 the event either way. See [Events](./events.md#starting-an-entity-workflow-signal-with-start).
 
@@ -420,12 +421,13 @@ What you give up is observability: the embedded tasks are not individual Tempora
 there is no per-task history and no per-task retry — the whole run succeeds or fails as one unit,
 and a restart re-runs it from the top. It must be idempotent. This is the in-workflow form of
 `execute_mode: standalone-activity`; see
-[How Workflows Run](./how-to-run-workflow.md#standalone-activity--one-durable-unit) and the
+[Running Workflows](./running-workflows.md#standalone-activity--one-durable-unit) and the
 [`builtin.execute_workflow` reference](../reference/activities/builtin-core.md#builtinexecute_workflow).
 
-The embedded run uses the in-memory engine, so inside it `sync`, `async` and `detached` children run
-inline, and events to other workflows and entity workflows do not work. See
-[Child workflows and events outside `workflow` mode](./how-to-run-workflow.md#child-workflows-and-events-outside-workflow-mode).
+The embedded run executes in in-memory mode. Its `sync`, `async` and `detached` children and its
+events to other workflows still go to Temporal, but it can't receive events from other workflows,
+so `request` to another workflow fails. See
+[Child workflows and events in in-memory mode](./running-workflows.md#child-workflows-and-events-in-in-memory-mode).
 
 ---
 

@@ -35,12 +35,15 @@ changes is the bus underneath:
 An event a workflow sends to itself skips the transport and is delivered directly in both
 runtimes.
 
-:::warning Events do not cross runtimes
-Sender and receiver must run in the same runtime. A workflow running in memory cannot send an
-event to a Temporal workflow or receive one from it, and the reverse is also true: neither can see
-the other's bus. Patterns that need a long-lived addressable target, such as
-[entity workflows](#starting-an-entity-workflow-signal-with-start), need the Temporal runtime.
-See [Runtimes](./dual-runtime.md).
+:::warning In-memory runs can send but not receive
+A run in in-memory mode can send events to Temporal workflows — they are delivered as Temporal
+signals through the Temporal service the server or worker is configured with — but nothing outside
+its process can send events to it, so `wait_for` an event from another workflow runs until its
+timeout and `request` to another workflow fails. Patterns that need a long-lived addressable
+target, such as [entity workflows](#starting-an-entity-workflow-signal-with-start), must run in
+`workflow` mode. With no Temporal service configured (local test runs), events reach only runs in
+the same process. See
+[Child workflows and events in in-memory mode](./running-workflows.md#child-workflows-and-events-in-in-memory-mode).
 :::
 
 ---
@@ -125,8 +128,9 @@ event goes straight to it. Callers never have to check whether the entity is ali
 | `mode` | string | `async` | `async` or `detached` |
 | `input` | object | null | Input for the entity when it is started |
 
-`target_workflow_id` is required with `entity_workflow` — it is the entity's address. This needs the
-Temporal runtime. See [Entity workflows](./how-to-run-workflow.md#entity-workflows) for the pattern.
+`target_workflow_id` is required with `entity_workflow` — it is the entity's address. The entity
+itself runs in `workflow` mode; the sender can run in any mode that has a Temporal service
+configured. See [Entity workflows](./running-workflows.md#entity-workflows) for the pattern.
 
 ### Event Metadata
 

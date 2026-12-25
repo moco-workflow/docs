@@ -32,8 +32,23 @@ moco --version
 moco --help
 ```
 
-The file name stays the same across releases, so the same commands upgrade an existing install.
 `moco --version` shows which version you have.
+
+### Updating
+
+Once installed, the CLI updates itself from the service of the active profile:
+
+```bash
+moco update            # download <service>/tools/moco-cli.tgz and npm install -g it
+moco update --check    # only show the installed and available versions
+moco update --force    # reinstall even when the versions match
+```
+
+It uses the origin (scheme, host and port) of the profile's `mcp_endpoint`, so
+`moco update --profile my-moco` updates from `https://www.my-moco.com`. If the versions match it
+does nothing. If the global install needs more permissions than you have, run
+`npm i -g <service>/tools/moco-cli.tgz` yourself; the same `curl` and `npm i -g` commands above
+also still upgrade an existing install.
 
 It is a single self-contained package. Node.js 18+ is required. If you installed an older
 version that shipped a separate `moco-lib` tarball, remove it with `npm uninstall -g @moco/lib`.
@@ -278,7 +293,7 @@ published first. Children given inline with `contents` travel inside the spec al
 | `--debug` | Verbose logging and debug traces |
 
 `--in-memory` and `--activity` are mutually exclusive. See
-[How Workflows Run](../concepts/how-to-run-workflow.md) for what each mode gives up.
+[Running Workflows](../concepts/running-workflows.md) for what each mode gives up.
 
 `--output` writes the result payload on its own, which matters because progress lines and the
 result share stdout — redirecting with `>` captures both. The format follows the extension: `.json`
@@ -464,7 +479,7 @@ Only `.json` and `.csv` files are accepted.
 
 ## Next steps
 
-- [How Workflows Run](../concepts/how-to-run-workflow.md) — execute modes and options
+- [Running Workflows](../concepts/running-workflows.md) — execute modes and options
 - [Running Workflows Through the API](./run-moco-workflow-through-api.md) — REST and MCP
 - [Testing Workflows](./testing.md) — writing test suites
 - [Writing Workflows](./writing-workflows.md) — authoring patterns

@@ -365,8 +365,9 @@ Retry behavior:
 - Initial attempt + retries = total attempts
 - Exponential backoff between retries
 - Only the final failure reaches the workflow, where `on_error` can handle it
-- Retry policies apply on the Temporal runtime only; the in-memory runtime makes one attempt (see
-  [Runtimes](./dual-runtime.md))
+- Retry policies apply only when activities are dispatched to Temporal workers; in-memory mode
+  makes one attempt (see
+  [Running Workflows](./running-workflows.md))
 
 ## Handling failure
 
